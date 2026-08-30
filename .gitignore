@@ -1,5 +1,4 @@
 # Development
-# The tracked GitHub Pages site lives in docs/; generated documentation remains ignored below.
 *.session
 config.ini
 main.py
