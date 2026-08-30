@@ -9,7 +9,7 @@ description = "Elegant, modern and asynchronous Telegram MTProto API framework i
 readme = "README.md"
 requires-python = ">=3.8"
 authors = [{ name = "Dan", email = "dan@pyrogram.org" }]
-maintainers = [{ name = "KurimuzonAkuma" }]
+maintainers = [{ name = "harukasen" }]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
@@ -50,11 +50,9 @@ keywords = [
 ]
 
 [project.urls]
-Homepage = "https://kurigram.icu"
-Documentation = "https://docs.kurigram.icu"
+Homepage = "https://harukagram.icu"
 Source = "https://github.com/harukasen/harukagram"
 Issues = "https://github.com/harukasen/harukagram/issues"
-Community = "https://t.me/kurigram_chat"
 
 [project.optional-dependencies]
 dev = [
