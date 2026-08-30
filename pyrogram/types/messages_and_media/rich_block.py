@@ -591,6 +591,23 @@ class RichBlockSectionHeading(RichBlock):
         self.text = text
         self.size = size
 
+    def write(self, client=None):
+        heading_types = {
+            1: raw.types.PageBlockHeading1,
+            2: raw.types.PageBlockHeading2,
+            3: raw.types.PageBlockHeading3,
+            4: raw.types.PageBlockHeading4,
+            5: raw.types.PageBlockHeading5,
+            6: raw.types.PageBlockHeading6,
+        }
+
+        heading_class = heading_types.get(self.size)
+        if heading_class is None:
+            raise ValueError("Heading size must be between 1 and 6")
+
+        return heading_class(
+            text=types.RichText._write_sync(self.text)
+        )
 
 class RichBlockPreformatted(RichBlock):
     """A preformatted text block, corresponding to the nested HTML tags ``<pre>`` and ``<code>``.
