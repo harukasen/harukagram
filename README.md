@@ -33,11 +33,11 @@ async def hello(client, message):
 app.run()
 ```
 
-**Harukagram** is a modern, elegant and asynchronous [MTProto API](https://docs.harukagram.icu/topics/mtproto-vs-botapi)
+**Harukagram** is a modern, elegant and asynchronous [MTProto API](https://core.telegram.org/mtproto)
 framework. It enables you to easily interact with the main Telegram API through a user account (custom client) or a bot
 identity (bot API alternative) using Python.
 
-### Key Features### Key Features
+### Key Features
 
 - **Ready**: Install Harukagram with pip and start building your applications right away.
 - **Easy**: Makes the Telegram API simple and intuitive, while still allowing advanced usages.
