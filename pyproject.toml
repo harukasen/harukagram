@@ -35,7 +35,11 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
-dependencies = ["pyaes<=1.6.1", "python-socks[asyncio]<=2.8.1"]
+dependencies = [
+    "pyaes<=1.6.1",
+    "python-socks[asyncio]<=2.8.1",
+    "HarukaCrypto<=2.0.6",
+]
 license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.lesser"]
 keywords = [
@@ -77,7 +81,6 @@ docs = [
 ]
 
 fast = [
-    "HarukaCrypto<=2.0.6",
     "uvloop<=0.22.1; sys_platform == 'darwin' or sys_platform == 'linux'",
 ]
 
