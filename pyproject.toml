@@ -1,0 +1,139 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "Harukagram"
+dynamic = ["version"]
+description = "Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{ name = "Dan", email = "dan@pyrogram.org" }]
+maintainers = [{ name = "KurimuzonAkuma" }]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Natural Language :: English",
+    "License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: Implementation :: PyPy",
+    "Topic :: Internet",
+    "Topic :: Communications",
+    "Topic :: Communications :: Chat",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = ["pyaes<=1.6.1", "python-socks[asyncio]<=2.8.1"]
+license = "LGPL-3.0-or-later"
+license-files = ["COPYING", "COPYING.lesser"]
+keywords = [
+    "telegram",
+    "chat",
+    "messenger",
+    "mtproto",
+    "api",
+    "client",
+    "library",
+    "python",
+]
+
+[project.urls]
+Homepage = "https://kurigram.icu"
+Documentation = "https://docs.kurigram.icu"
+Source = "https://github.com/harukasen/harukagram"
+Issues = "https://github.com/harukasen/harukagram/issues"
+Community = "https://t.me/kurigram_chat"
+
+[project.optional-dependencies]
+dev = [
+    "keyring<=25.7.0",
+    "hatch<=1.17.0",
+    "pre-commit<=4.6.2",
+    "pytest<=9.1.1",
+    "pytest-asyncio<=1.4.0",
+    "pytest-cov<=7.1.0",
+    "pytest-timeout<=2.4.0",
+    "ruff<=0.16.3",
+    "twine<=6.2.0",
+]
+
+docs = [
+    "Sphinx<=9.1.0",
+    "shibuya<=2026.5.19",
+    "sphinx-autobuild<=2025.8.25",
+    "sphinx-copybutton<=0.5.2",
+    "sphinx-iconify<=0.3.0",
+    "sphinx-design<=0.7.0",
+    "pygments<=2.20.0",
+]
+
+fast = [
+    "HarukaCrypto<=2.0.6",
+    "uvloop<=0.22.1; sys_platform == 'darwin' or sys_platform == 'linux'",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+# A relay that never answers `down?cursor=&wait=` hangs a run with nothing to
+#  break the deadlock. Offline tests finish in ~0.1s and the live ones stay
+#  under the carrier's own 25-30s ceilings, so this only ever fires on a hang.
+timeout = 120
+markers = [
+    "unit: fast, no network or filesystem beyond the repo",
+    "integration: opens a real socket or talks to a real service",
+]
+
+[tool.hatch.version]
+path = "pyrogram/__init__.py"
+
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    ".github/",
+    "docs/",
+    "tests/",
+    ".gitignore",
+]
+
+[tool.hatch.build.targets.wheel]
+ignore-vcs = true
+packages = ["pyrogram"]
+
+[tool.ruff]
+# `pyrogram/raw` and `pyrogram/errors/exceptions` are written by `make api`, so they are
+# excluded here as well as in `.gitignore`: a checkout that has already been built must
+# lint the same as a fresh one.
+extend-exclude = ["pyrogram/raw", "pyrogram/errors/exceptions"]
+
+[tool.ruff.lint]
+# This selection is a floor, not a style guide. It is the set of rules the tree already
+#  passes, so the check can only ever fail on something newly written, and it is meant to
+#  grow one rule at a time. Anything wider is unusable for now: `ruff check --select ALL
+#  --statistics` reports over 26000 findings, the bulk of them line length, missing
+#  trailing commas and docstring section formatting.
+select = [
+    "E9",     # Syntax errors and files that cannot be read.
+    "F632",   # `is` used against a literal.
+    "F821",   # Undefined name.
+    "F822",   # Undefined name in `__all__`.
+    "RUF013", # Implicit `Optional`, e.g. `def method(chat_id: int = None)`.
+]
