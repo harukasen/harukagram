@@ -70,6 +70,9 @@ class RichText(Object):
         chats: Dict[int, "raw.base.Chat"] = {},
     ) -> Optional[Union[str, List["RichText"], "RichText"]]:
         # TODO: fix anchors and references
+        if isinstance(rich_text, raw.types.TextButton):
+            return await types.RichTextButton._parse(client, rich_text)
+
         if isinstance(rich_text, raw.types.TextPlain):
             return rich_text.text
 
@@ -234,6 +237,17 @@ class RichText(Object):
             )
 
         # TODO: if isinstance(rich_text, raw.types.TextImage):
+
+    @staticmethod
+    async def _write(client, text):
+        if isinstance(text, str):
+            return raw.types.TextPlain(text=text)
+        if hasattr(text, "write"):
+            result = text.write(client)
+            if hasattr(result, "__await__"):
+                return await result
+            return result
+        return raw.types.TextPlain(text=RichText._to_plain_text(text))
 
     @staticmethod
     def _to_plain_text(text: "RichText") -> str:

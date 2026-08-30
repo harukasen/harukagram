@@ -16,9 +16,9 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional
+from typing import List, Optional
 
-from pyrogram import raw
+from pyrogram import raw, types
 
 from ..object import Object
 
@@ -49,6 +49,7 @@ class InputRichMessage(Object):
         markdown: Optional[str] = None,
         is_rtl: Optional[bool] = None,
         skip_entity_detection: Optional[bool] = None,
+        blocks: Optional[List["types.RichBlock"]] = None,
     ):
         super().__init__()
 
@@ -56,8 +57,14 @@ class InputRichMessage(Object):
         self.markdown = markdown
         self.is_rtl = is_rtl
         self.skip_entity_detection = skip_entity_detection
+        self.blocks = blocks
 
     def write(self) -> "raw.base.InputRichMessage":
+        if self.blocks is not None:
+            return raw.types.InputRichMessage(
+                rtl=self.is_rtl, noautolink=self.skip_entity_detection,
+                blocks=[block.write(None) if not hasattr(block.write, "__call__") else block.write(None) for block in self.blocks],
+            )
         if self.html:
             input_rich_message = raw.types.InputRichMessageHTML(
                 html=self.html,

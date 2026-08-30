@@ -33,6 +33,7 @@ class EditEphemeralMessageCaption:
         parse_mode: Optional["enums.ParseMode"] = None,
         caption_entities: Optional[List["types.MessageEntity"]] = None,
         reply_markup: Optional["types.InlineKeyboardMarkup"] = None,
+        show_caption_above_media: Optional[bool] = None,
     ) -> Optional["types.Message"]:
         """Use this method to edit the caption of an ephemeral message.
         Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline.
@@ -81,5 +82,6 @@ class EditEphemeralMessageCaption:
             parse_mode=parse_mode,
             entities=caption_entities,
             link_preview_options=link_preview_options,
-            reply_markup=reply_markup
+            reply_markup=reply_markup,
+            show_caption_above_media=show_caption_above_media,
         )

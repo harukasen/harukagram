@@ -29,6 +29,8 @@ class SendRichMessageDraft:
         draft_id: int,
         rich_message: "types.InputRichMessage",
         message_thread_id: Optional[int] = None,
+        can_stop: Optional[bool] = None,
+        keep_on_stop: Optional[bool] = None,
     ) -> bool:
         """Use this method to stream a partial rich message to a user while the message is being generated.
 
@@ -87,6 +89,8 @@ class SendRichMessageDraft:
                 action=raw.types.InputSendMessageRichMessageDraftAction(
                     random_id=draft_id,
                     rich_message=rich_message.write(),
+                    can_stop=can_stop,
+                    keep_on_stop=keep_on_stop,
                 ),
                 top_msg_id=message_thread_id,
             )

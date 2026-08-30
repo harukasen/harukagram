@@ -113,6 +113,17 @@ class RichBlock(Object):
         users: Dict[int, "raw.base.User"] = {},
         chats: Dict[int, "raw.base.Chat"] = {},
     ) -> "RichBlock":
+        if isinstance(rich_block, raw.types.PageBlockButtonRow):
+            return await types.RichBlockButtons._parse(client, rich_block)
+        if isinstance(rich_block, raw.types.PageBlockDocument):
+            return await types.RichBlockDocument._parse(client, rich_block)
+        if isinstance(rich_block, raw.types.PageBlockBlockquote):
+            if rich_block.collapsed:
+                return await types.RichBlockExpandableBlockQuotation._parse(client, rich_block)
+            return RichBlockBlockQuotation(
+                text=await types.RichText._parse(client, rich_block.text),
+                caption=await types.RichText._parse(client, rich_block.caption),
+            )
         if isinstance(rich_block, raw.types.PageBlockParagraph):
             return RichBlockParagraph(
                 text=await types.RichText._parse(client, rich_block.text),
@@ -761,6 +772,7 @@ class RichBlockTable(RichBlock):
         cells: List[List["types.RichBlockTableCell"]],
         is_bordered: Optional[bool] = None,
         is_striped: Optional[bool] = None,
+        is_compact: Optional[bool] = None,
         caption: Optional["types.RichBlockCaption"] = None,
     ):
         super().__init__()
@@ -768,6 +780,7 @@ class RichBlockTable(RichBlock):
         self.cells = cells
         self.is_bordered = is_bordered
         self.is_striped = is_striped
+        self.is_compact = is_compact
         self.caption = caption
 
     @staticmethod
@@ -789,6 +802,7 @@ class RichBlockTable(RichBlock):
             cells=cells,
             is_bordered=page_block.bordered,
             is_striped=page_block.striped,
+            is_compact=page_block.compact,
             caption=await types.RichText._parse(client, page_block.title),
         )
 

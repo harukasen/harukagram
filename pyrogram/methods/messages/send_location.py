@@ -39,6 +39,7 @@ class SendLocation:
         message_thread_id: Optional[int] = None,
         direct_messages_topic_id: Optional[int] = None,
         receiver_user_id: Optional[Union[int, str]] = None,
+        ephemeral_message_parameters: Optional["types.EphemeralMessageParameters"] = None,
         callback_query_id: Optional[str] = None,
         effect_id: Optional[int] = None,
         reply_parameters: Optional["types.ReplyParameters"] = None,

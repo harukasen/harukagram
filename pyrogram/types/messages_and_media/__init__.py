@@ -46,6 +46,7 @@ from .direct_message_price_changed import DirectMessagePriceChanged
 from .direct_messages_topic import DirectMessagesTopic
 from .document import Document
 from .external_reply_info import ExternalReplyInfo
+from .ephemeral_message_parameters import EphemeralMessageParameters
 from .fact_check import FactCheck
 from .formatted_text import FormattedText
 from .forum_topic import ForumTopic
@@ -142,6 +143,14 @@ from .rich_block import (
     RichBlockVoiceNote,
 )
 from .rich_message import RichMessage
+from .rich_message_button import RichMessageButton
+from .rich_text_button import RichTextButton
+from .rich_block_buttons import RichBlockButtons
+from .input_rich_block_buttons import InputRichBlockButtons
+from .rich_block_expandable_block_quotation import RichBlockExpandableBlockQuotation
+from .input_rich_block_expandable_block_quotation import InputRichBlockExpandableBlockQuotation
+from .rich_block_document import RichBlockDocument
+from .input_rich_block_document import InputRichBlockDocument
 from .rich_text import (
     RichText,
     RichTextAnchor,
@@ -249,6 +258,7 @@ __all__ = [
     "DirectMessagesTopic",
     "Document",
     "ExternalReplyInfo",
+    "EphemeralMessageParameters",
     "FactCheck",
     "FormattedText",
     "ForumTopic",
@@ -345,6 +355,13 @@ __all__ = [
     "RichBlockVideo",
     "RichBlockVoiceNote",
     "RichMessage",
+    "RichMessageButton",
+    "RichBlockButtons",
+    "RichBlockDocument",
+    "RichBlockExpandableBlockQuotation",
+    "InputRichBlockButtons",
+    "InputRichBlockDocument",
+    "InputRichBlockExpandableBlockQuotation",
     "RichText",
     "RichTextAnchor",
     "RichTextAnchorLink",
@@ -371,6 +388,7 @@ __all__ = [
     "RichTextTextMention",
     "RichTextUnderline",
     "RichTextUrl",
+    "RichTextButton",
     "SavedCredentials",
     "ScreenshotTaken",
     "StarAmount",
