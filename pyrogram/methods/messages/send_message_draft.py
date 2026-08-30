@@ -31,6 +31,8 @@ class SendMessageDraft:
         message_thread_id: Optional[int] = None,
         parse_mode: Optional["enums.ParseMode"] = None,
         entities: Optional[List["types.MessageEntity"]] = None,
+        can_stop: Optional[bool] = None,
+        keep_on_stop: Optional[bool] = None,
     ) -> bool:
         """Use this method to stream a partial message to a user while the message is being generated.
 
@@ -99,6 +101,8 @@ class SendMessageDraft:
                     text=await types.FormattedText(
                         text=text, parse_mode=parse_mode, entities=entities
                     ).write(self),
+                    can_stop=can_stop,
+                    keep_on_stop=keep_on_stop,
                 ),
                 top_msg_id=message_thread_id,
             )

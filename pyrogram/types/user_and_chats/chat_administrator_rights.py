@@ -111,6 +111,7 @@ class ChatAdministratorRights(Object):
         can_manage_topics: bool = False, # Supergroups only
         can_manage_direct_messages: bool = False,  # Channels only
         can_manage_tags: bool = False, # Groups and supergroups only
+        can_send_welcome_messages: bool = False,
     ):
         super().__init__(None)
 
@@ -131,6 +132,7 @@ class ChatAdministratorRights(Object):
         self.can_manage_topics: bool = can_manage_topics
         self.can_manage_direct_messages: bool = can_manage_direct_messages
         self.can_manage_tags: bool = can_manage_tags
+        self.can_send_welcome_messages: bool = can_send_welcome_messages
 
     @staticmethod
     def _parse(admin_rights: "raw.base.ChatAdminRights") -> "ChatAdministratorRights":
@@ -155,6 +157,7 @@ class ChatAdministratorRights(Object):
             can_manage_topics=admin_rights.manage_topics,
             can_manage_direct_messages=admin_rights.manage_direct_messages,
             can_manage_tags=admin_rights.manage_ranks,
+            can_send_welcome_messages=admin_rights.manage_welcome_messages,
         )
 
 ChatPrivileges = ChatAdministratorRights
