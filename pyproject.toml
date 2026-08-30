@@ -50,7 +50,6 @@ keywords = [
 ]
 
 [project.urls]
-Homepage = "https://harukagram.icu"
 Source = "https://github.com/harukasen/harukagram"
 Issues = "https://github.com/harukasen/harukagram/issues"
 

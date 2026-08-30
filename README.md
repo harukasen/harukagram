@@ -37,16 +37,7 @@ app.run()
 framework. It enables you to easily interact with the main Telegram API through a user account (custom client) or a bot
 identity (bot API alternative) using Python.
 
-### Support
-
-Harukagram is an open source project. Your support helps us maintain and improve the library, consider supporting its development:
-
-- `kurimuzonakuma.ton` - TON
-- `TYAY3cVST3NY5mqs1M2qGV6PjXDjLLeC6v` - USDT TRC20
-
-Thank you for supporting Harukagram ❤️
-
-### Key Features
+### Key Features### Key Features
 
 - **Ready**: Install Harukagram with pip and start building your applications right away.
 - **Easy**: Makes the Telegram API simple and intuitive, while still allowing advanced usages.
@@ -70,9 +61,3 @@ Dev version
 pip install https://github.com/harukasen/harukagram/archive/dev.zip --force-reinstall
 ```
 
-### Resources
-
-- Check out the [docs](https://docs.harukagram.icu) to learn more about Harukagram, get started right
-away and discover more in-depth material for building your client applications.
-- Join the [official channel](https://t.me/harukagram_news) and stay tuned for news, updates and announcements.
-- Join the [official chat](https://t.me/harukagram_chat) to communicate with people.
