@@ -2,14 +2,14 @@
     <br>
     <br/>
     <br/>
-    <a href="https://pypi.python.org/pypi/harukagram">
-        <img src="https://img.shields.io/pypi/v/harukagram.svg?logo=pypi&logoColor=white" alt="PyPI package version">
+    <a href="https://github.com/harukasen/harukagram/releases">
+        <img src="https://img.shields.io/github/v/release/harukasen/harukagram?logo=github&label=release" alt="Latest GitHub release">
     </a>
-    <a href="https://pypi.python.org/pypi/harukagram">
-        <img src="https://img.shields.io/pypi/l/harukagram.svg" alt="License">
+    <a href="https://github.com/harukasen/harukagram/blob/dev/COPYING.lesser">
+        <img src="https://img.shields.io/badge/license-LGPL--3.0-blue.svg" alt="LGPL-3.0 license">
     </a>
-    <a href="https://pypi.python.org/pypi/harukagram">
-        <img src="https://img.shields.io/pypi/pyversions/harukagram.svg" alt="Python versions">
+    <a href="https://github.com/harukasen/harukagram">
+        <img src="https://img.shields.io/badge/python-3.8%2B-blue.svg" alt="Python 3.8 or newer">
     </a>
 </p>
 
