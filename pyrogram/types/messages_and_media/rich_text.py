@@ -239,6 +239,18 @@ class RichText(Object):
         # TODO: if isinstance(rich_text, raw.types.TextImage):
 
     @staticmethod
+    def _write_sync(text):
+        if isinstance(text, str):
+            return raw.types.TextPlain(text=text)
+        if isinstance(text, (list, types.List)):
+            return raw.types.TextConcat(texts=[RichText._write_sync(item) for item in text])
+        if isinstance(text, types.RichTextButton):
+            return text.write()
+        if isinstance(text, types.RichTextBold):
+            return raw.types.TextBold(text=RichText._write_sync(text.text))
+        return raw.types.TextPlain(text=RichText._to_plain_text(text))
+
+    @staticmethod
     async def _write(client, text):
         if isinstance(text, str):
             return raw.types.TextPlain(text=text)
