@@ -17,7 +17,7 @@
 
 > Elegant, modern and asynchronous Telegram MTProto API framework in Python for users and bots
 
-Harukagram is an actively maintained pyrogram fork for Python designed as a drop-in replacement for Pyrogram, Harukagram provides support for the latest Telegram features including Gifts, Stories, Topics, Business Accounts, and more.
+Harukagram is an independent **fork of [Kurigram](https://github.com/KurimuzonAkuma/kurigram)**, adapted and rebranded to use HarukaCrypto while preserving the Pyrogram-compatible API. It provides support for the latest Telegram features, including Gifts, Stories, Topics, Business Accounts, and more.
 
 ```python
 from pyrogram import Client, filters
