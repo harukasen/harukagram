@@ -101,7 +101,15 @@ for class_name in dir(types):
     if inspect.isclass(cls):
         wrap(cls)
 
+
+# Aliases must be rebound after wrapping so identity checks remain stable.
+if hasattr(types, "Message"):
+    types.Message.edit_ephemeral = types.Message.edit_ephemeral_text
+    types.Message.reply_ephemeral = types.Message.reply_ephemeral_text
+
+
 # Special case for idle and compose, because they are not inside Methods
+
 async_to_sync(idle_module, "idle")
 idle = getattr(idle_module, "idle")
 

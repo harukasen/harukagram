@@ -19,23 +19,25 @@
 from typing import List, Optional, Union
 
 import pyrogram
-from pyrogram import enums, raw, types, utils
+from pyrogram import enums, types, utils
+
+from ..ephemeral.edit_ephemeral_message import edit_ephemeral
 
 
 class EditEphemeralMessageText:
     async def edit_ephemeral_message_text(
         self: "pyrogram.Client",
         chat_id: Union[int, str],
-        receiver_user_id: Union[int, str],
-        ephemeral_message_id: int,
-        text: str,
+        receiver_id: Union[int, str],
+        message_id: int,
+        text: Optional[str] = None,
         parse_mode: Optional["enums.ParseMode"] = None,
         entities: Optional[List["types.MessageEntity"]] = None,
-        link_preview_options: Optional["types.LinkPreviewOptions"] = None,
+        rich_message: Optional["types.InputRichMessage"] = None,
         reply_markup: Optional["types.InlineKeyboardMarkup"] = None,
+        welcome: Optional[bool] = None,
     ) -> Optional["types.Message"]:
-        """Use this method to edit an ephemeral text message.
-        Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline.
+        """Edit the text of an ephemeral message.
 
         .. include:: /_includes/usable-by/bots.rst
 
@@ -43,65 +45,63 @@ class EditEphemeralMessageText:
             chat_id (``int`` | ``str``):
                 Unique identifier (int) or username (str) of the target chat.
 
-            receiver_user_id (``int`` | ``str``):
-                Unique identifier (int) or username (str) of the user who received the message.
+            receiver_id (``int`` | ``str``):
+                Unique identifier (int) or username (str) of the user the ephemeral
+                message was sent to.
 
-            ephemeral_message_id (``int``):
+            message_id (``int``):
                 Identifier of the ephemeral message to edit.
 
-            text (``str``):
-                New text of the message.
+            text (``str``, *optional*):
+                New text of the message. Required if *rich_message* is not given.
 
             parse_mode (:obj:`~pyrogram.enums.ParseMode`, *optional*):
                 By default, texts are parsed using both Markdown and HTML styles.
-                You can combine both syntaxes together.
+                You can combine both syntaxes.
 
             entities (List of :obj:`~pyrogram.types.MessageEntity`, *optional*):
-                List of special entities that appear in message text, which can be specified instead of *parse_mode*.
+                List of special entities that appear in message text, which can be
+                specified instead of *parse_mode*.
 
-            link_preview_options (:obj:`~pyrogram.types.LinkPreviewOptions`, *optional*):
-                Options used for link preview generation for the message.
+            rich_message (:obj:`~pyrogram.types.InputRichMessage`, *optional*):
+                New rich content of the message. Overrides *text*. Unlike the send
+                methods this takes the built object rather than a string, because a
+                rich message that has to be composed is composed once and edited many
+                times.
 
             reply_markup (:obj:`~pyrogram.types.InlineKeyboardMarkup`, *optional*):
-                An InlineKeyboardMarkup object.
+                An inline keyboard.
+
+            welcome (``bool``, *optional*):
+                Pass True when editing a stored welcome message rather than one that was
+                delivered once.
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the edited message is returned,
-            otherwise, in case the server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the edited message is returned.
 
         Example:
             .. code-block:: python
 
-                # Simple edit text
-                await app.edit_ephemeral_message_text(chat_id, receiver_user_id, ephemeral_message_id, "new text")
+                await app.edit_ephemeral_message_text(
+                    chat_id, receiver_id, message_id, "New text"
+                )
         """
-        link_preview_options = link_preview_options or self.link_preview_options
+        if rich_message is not None:
+            return await edit_ephemeral(
+                self, chat_id, receiver_id, message_id,
+                rich_message=rich_message.write(),
+                reply_markup=reply_markup,
+                welcome=welcome,
+            )
 
-        message, entities = (
+        message, parsed_entities = (
             await utils.parse_text_entities(self, text, parse_mode, entities)
         ).values()
 
-        r = await self.invoke(
-            raw.functions.ephemeral.EditMessage(
-                peer=await self.resolve_peer(chat_id),
-                receiver_id=await self.resolve_peer(receiver_user_id),
-                id=ephemeral_message_id,
-                reply_markup=await reply_markup.write(self) if reply_markup else None,
-                message=message,
-                media=(
-                    raw.types.InputMediaWebPage(
-                        url=link_preview_options.url,
-                        force_large_media=link_preview_options.prefer_large_media,
-                        force_small_media=link_preview_options.prefer_small_media,
-                        optional=True,
-                    )
-                    if link_preview_options and link_preview_options.url
-                    else None
-                ),
-                entities=entities,
-            )
+        return await edit_ephemeral(
+            self, chat_id, receiver_id, message_id,
+            message=message,
+            entities=parsed_entities,
+            reply_markup=reply_markup,
+            welcome=welcome,
         )
-
-        messages = await utils.parse_messages(client=self, messages=r)
-
-        return messages[0] if messages else None

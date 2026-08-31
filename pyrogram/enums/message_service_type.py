@@ -226,6 +226,7 @@ class MessageServiceType(AutoName):
     "Community chat added"
 
     COMMUNITY_CHAT_REMOVED = auto()
+    COMMUNITY_CHAT_JOINED = auto()
     "Community chat removed"
 
     UPGRADED_GIFT_PURCHASE_OFFER = auto()

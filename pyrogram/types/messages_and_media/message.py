@@ -1522,7 +1522,7 @@ class Message(Object, Update):
         entities = types.List(
             filter(
                 lambda x: x is not None,
-                [await types.MessageEntity._parse(client, entity, users) for entity in message.entities]
+                [await types.MessageEntity._parse(client, entity, users) for entity in (message.entities or [])]
             )
         )
 
@@ -1914,11 +1914,13 @@ class Message(Object, Update):
         from_user = await types.User._parse(client, users.get(from_id or peer_id))
         sender_chat = await types.Chat._parse(client, message, users, chats, is_chat=False) if not from_user else None
         chat = await types.Chat._parse(client, message, users, chats, is_chat=True)
+        if chat is None:
+            chat = await types.Chat._parse_user_chat(client, users.get(message.receiver_id))
 
         entities = types.List(
             filter(
                 lambda x: x is not None,
-                [await types.MessageEntity._parse(client, entity, users) for entity in message.entities]
+                [await types.MessageEntity._parse(client, entity, users) for entity in (message.entities or [])]
             )
         )
 
@@ -2093,7 +2095,7 @@ class Message(Object, Update):
                 reply_markup = None
 
         parsed_message = Message(
-            id=0,
+            id=message.id,
             ephemeral_message_id=message.id,
             date=utils.timestamp_to_datetime(message.date),
             chat=chat,
@@ -9257,6 +9259,68 @@ class Message(Object, Update):
             reply_markup=reply_markup,
         )
 
+    @property
+    def is_ephemeral(self) -> bool:
+        """Return whether this message is an ephemeral message."""
+        return self.ephemeral_message_id is not None
+
+    def _ephemeral_target(self) -> int:
+        """Return the receiver identifier for an ephemeral message."""
+        if not self.is_ephemeral:
+            raise ValueError("this is not an ephemeral message")
+        if self.receiver_user is None:
+            raise ValueError("the ephemeral message carries no receiver")
+        return self.receiver_user.id
+
+    async def edit_ephemeral_text(self, text=None, **kwargs):
+        """Edit the text of this ephemeral message."""
+        return await self._client.edit_ephemeral_message_text(
+            chat_id=self.chat.id, receiver_id=self._ephemeral_target(),
+            message_id=self.ephemeral_message_id, text=text, **kwargs
+        )
+
+    async def edit_ephemeral_caption(self, caption, **kwargs):
+        """Edit the caption of this ephemeral message."""
+        return await self._client.edit_ephemeral_message_caption(
+            chat_id=self.chat.id, receiver_id=self._ephemeral_target(),
+            message_id=self.ephemeral_message_id, caption=caption, **kwargs
+        )
+
+    async def edit_ephemeral_media(self, media, **kwargs):
+        """Edit the media of this ephemeral message."""
+        return await self._client.edit_ephemeral_message_media(
+            chat_id=self.chat.id, receiver_id=self._ephemeral_target(),
+            message_id=self.ephemeral_message_id, media=media, **kwargs
+        )
+
+    async def edit_ephemeral_reply_markup(self, reply_markup=None):
+        """Edit the reply markup of this ephemeral message."""
+        return await self._client.edit_ephemeral_message_reply_markup(
+            chat_id=self.chat.id, receiver_id=self._ephemeral_target(),
+            message_id=self.ephemeral_message_id, reply_markup=reply_markup
+        )
+
+    async def delete_ephemeral(self):
+        """Delete this ephemeral message."""
+        return await self._client.delete_ephemeral_message(
+            chat_id=self.chat.id, receiver_id=self._ephemeral_target(),
+            message_id=self.ephemeral_message_id
+        )
+
+    async def reply_ephemeral_text(self, text, receiver_id=None, **kwargs):
+        """Send an ephemeral reply addressed to this message's sender."""
+        if receiver_id is None:
+            if self.from_user is None:
+                raise ValueError("this message has no sender")
+            receiver_id = self.from_user.id
+        return await self._client.send_ephemeral_message(
+            chat_id=self.chat.id, receiver_id=receiver_id, text=text,
+            reply_parameters=types.ReplyParameters(message_id=self.id), **kwargs
+        )
+
+    edit_ephemeral = edit_ephemeral_text
+    reply_ephemeral = reply_ephemeral_text
+
     async def edit_text(
         self,
         text: Optional[str] = None,
@@ -10537,3 +10601,7 @@ class Message(Object, Update):
             message_id=self.id,
             translate_to_language_code=translate_to_language_code
         )
+
+# Keep the short aliases identical to the wrapped shortcut methods.
+Message.edit_ephemeral = Message.edit_ephemeral_text
+Message.reply_ephemeral = Message.reply_ephemeral_text

@@ -25,3 +25,7 @@ from .messages_and_media import *
 from .object import Object
 from .update import *
 from .user_and_chats import *
+
+# Keep ephemeral Message aliases identical after public method wrapping.
+Message.edit_ephemeral = Message.edit_ephemeral_text
+Message.reply_ephemeral = Message.reply_ephemeral_text

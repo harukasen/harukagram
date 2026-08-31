@@ -19,19 +19,21 @@
 from typing import Optional, Union
 
 import pyrogram
-from pyrogram import raw, types, utils
+from pyrogram import types
+
+from ..ephemeral.edit_ephemeral_message import edit_ephemeral
 
 
 class EditEphemeralMessageReplyMarkup:
     async def edit_ephemeral_message_reply_markup(
         self: "pyrogram.Client",
         chat_id: Union[int, str],
-        receiver_user_id: Union[int, str],
-        ephemeral_message_id: int,
+        receiver_id: Union[int, str],
+        message_id: int,
         reply_markup: Optional["types.InlineKeyboardMarkup"] = None,
+        welcome: Optional[bool] = None,
     ) -> Optional["types.Message"]:
-        """Use this method to edit only the reply markup of an ephemeral message.
-        Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline.
+        """Edit only the inline keyboard of an ephemeral message.
 
         .. include:: /_includes/usable-by/bots.rst
 
@@ -39,38 +41,35 @@ class EditEphemeralMessageReplyMarkup:
             chat_id (``int`` | ``str``):
                 Unique identifier (int) or username (str) of the target chat.
 
-            receiver_user_id (``int`` | ``str``):
-                Unique identifier (int) or username (str) of the user who received the message.
+            receiver_id (``int`` | ``str``):
+                Unique identifier (int) or username (str) of the user the ephemeral
+                message was sent to.
 
-            ephemeral_message_id (``int``):
+            message_id (``int``):
                 Identifier of the ephemeral message to edit.
 
             reply_markup (:obj:`~pyrogram.types.InlineKeyboardMarkup`, *optional*):
-                An InlineKeyboardMarkup object.
+                An inline keyboard. Pass nothing to remove the current one.
+
+            welcome (``bool``, *optional*):
+                Pass True when editing a stored welcome message rather than one that was
+                delivered once.
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the edited message is returned,
-            otherwise, in case the server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the edited message is returned.
 
         Example:
             .. code-block:: python
 
-                from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+                from wzgram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
                 await app.edit_ephemeral_message_reply_markup(
-                    chat_id, receiver_user_id, message_id,
-                    InlineKeyboardMarkup([[
-                        InlineKeyboardButton("New button", callback_data="new_data")]]))
+                    chat_id, receiver_id, message_id,
+                    InlineKeyboardMarkup([[InlineKeyboardButton("Done", "done")]])
+                )
         """
-        r = await self.invoke(
-            raw.functions.ephemeral.EditMessage(
-                peer=await self.resolve_peer(chat_id),
-                receiver_id=await self.resolve_peer(receiver_user_id),
-                id=ephemeral_message_id,
-                reply_markup=await reply_markup.write(self) if reply_markup else None,
-            )
+        return await edit_ephemeral(
+            self, chat_id, receiver_id, message_id,
+            reply_markup=reply_markup,
+            welcome=welcome,
         )
-
-        messages = await utils.parse_messages(client=self, messages=r)
-
-        return messages[0] if messages else None

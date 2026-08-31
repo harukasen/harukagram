@@ -19,20 +19,23 @@
 from typing import Optional, Union
 
 import pyrogram
-from pyrogram import raw, types, utils
+from pyrogram import types
+
+from ..messages.edit_message_media import resolve_input_media
+from ..ephemeral.edit_ephemeral_message import edit_ephemeral
 
 
 class EditEphemeralMessageMedia:
     async def edit_ephemeral_message_media(
         self: "pyrogram.Client",
         chat_id: Union[int, str],
-        receiver_user_id: Union[int, str],
-        ephemeral_message_id: int,
+        receiver_id: Union[int, str],
+        message_id: int,
         media: "types.InputMedia",
         reply_markup: Optional["types.InlineKeyboardMarkup"] = None,
+        welcome: Optional[bool] = None,
     ) -> Optional["types.Message"]:
-        """Use this method to edit the media of an ephemeral message.
-        Note that it is not guaranteed that the user will receive the message edit event, especially if they are offline.
+        """Edit the media of an ephemeral message.
 
         .. include:: /_includes/usable-by/bots.rst
 
@@ -40,78 +43,42 @@ class EditEphemeralMessageMedia:
             chat_id (``int`` | ``str``):
                 Unique identifier (int) or username (str) of the target chat.
 
-            receiver_user_id (``int`` | ``str``):
-                Unique identifier (int) or username (str) of the user who received the message.
+            receiver_id (``int`` | ``str``):
+                Unique identifier (int) or username (str) of the user the ephemeral
+                message was sent to.
 
-            ephemeral_message_id (``int``):
+            message_id (``int``):
                 Identifier of the ephemeral message to edit.
 
             media (:obj:`~pyrogram.types.InputMedia`):
-                One of the InputMedia objects describing an animation, audio, document, photo or video.
+                The new media. A local file is uploaded first.
 
             reply_markup (:obj:`~pyrogram.types.InlineKeyboardMarkup`, *optional*):
-                An InlineKeyboardMarkup object.
+                An inline keyboard.
 
-            file_name (``str``, *optional*):
-                File name of the media to be sent. Not applicable to photos.
-                Defaults to file's path basename.
+            welcome (``bool``, *optional*):
+                Pass True when editing a stored welcome message rather than one that was
+                delivered once.
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the edited message is returned,
-            otherwise, in case the server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the edited message is returned.
 
         Example:
             .. code-block:: python
 
-                from pyrogram.types import InputMediaPhoto, InputMediaVideo, InputMediaAudio
+                from wzgram.types import InputMediaPhoto
 
-                # Replace the current media with a local photo
-                await app.edit_ephemeral_message_media(chat_id, receiver_user_id, message_id,
-                    InputMediaPhoto("new_photo.jpg"))
-
-                # Replace the current media with a local video
-                await app.edit_ephemeral_message_media(chat_id, receiver_user_id, message_id,
-                    InputMediaVideo("new_video.mp4"))
-
-                # Replace the current media with a local audio
-                await app.edit_ephemeral_message_media(chat_id, receiver_user_id, message_id,
-                    InputMediaAudio("new_audio.mp3"))
+                await app.edit_ephemeral_message_media(
+                    chat_id, receiver_id, message_id, InputMediaPhoto("new.jpg")
+                )
         """
-        caption = media.caption
-        parse_mode = media.parse_mode
-        caption_entities = media.caption_entities
+        raw_media, message, entities = await resolve_input_media(self, chat_id, media)
 
-        message, entities = None, None
-
-        if caption is not None:
-            message, entities = (
-                await utils.parse_text_entities(self, caption, parse_mode, caption_entities)
-            ).values()
-
-        if not isinstance(
-            media,
-            (
-                types.InputMediaPhoto,
-                types.InputMediaVideo,
-                types.InputMediaAudio,
-                types.InputMediaAnimation,
-                types.InputMediaDocument,
-            ),
-        ):
-            raise ValueError(f"Unsupported media type {type(media)}")
-
-        r = await self.invoke(
-            raw.functions.ephemeral.EditMessage(
-                peer=await self.resolve_peer(chat_id),
-                receiver_id=await self.resolve_peer(receiver_user_id),
-                id=ephemeral_message_id,
-                media=await media.write(client=self),
-                reply_markup=await reply_markup.write(self) if reply_markup else None,
-                message=message,
-                entities=entities,
-            )
+        return await edit_ephemeral(
+            self, chat_id, receiver_id, message_id,
+            media=raw_media,
+            message=message,
+            entities=entities,
+            reply_markup=reply_markup,
+            welcome=welcome,
         )
-
-        messages = await utils.parse_messages(client=self, messages=r)
-
-        return messages[0] if messages else None
