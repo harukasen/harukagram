@@ -50,6 +50,7 @@ from .chat_photo_sticker import ChatPhotoSticker
 from .chat_reactions import ChatReactions
 from .chat_settings import ChatSettings
 from .community import Community
+from .community_chat_joined import CommunityChatJoined
 from .community_administrator_rights import CommunityAdministratorRights
 from .community_member_status import (
     CommunityMemberStatus,
@@ -117,6 +118,7 @@ __all__ = [
     "ChatReactions",
     "ChatSettings",
     "Community",
+    "CommunityChatJoined",
     "CommunityAdministratorRights",
     "CommunityMemberStatus",
     "CommunityMemberStatusAdministrator",

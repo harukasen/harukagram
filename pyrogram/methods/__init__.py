@@ -28,6 +28,7 @@ from .folders import Folders
 from .ephemeral import Ephemeral
 from .invite_links import InviteLinks
 from .messages import Messages
+from .messages.get_rich_message import GetRichMessage
 from .password import Password
 from .payments import Payments
 from .phone import Phone
@@ -52,6 +53,7 @@ class Methods(
     Users,
     Stories,
     Messages,
+    GetRichMessage,
     Decorators,
     Folders,
     Ephemeral,

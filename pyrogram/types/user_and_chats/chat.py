@@ -408,6 +408,10 @@ class Chat(Object):
             True, if the current user can send voice messages in this chat.
             Returned only in :meth:`~pyrogram.Client.get_chat`.
 
+        has_welcome_messages (``bool``, *optional*):
+            True, if the chat has welcome messages configured.
+            Returned only in :meth:`~pyrogram.Client.get_chat`.
+
         can_manage_bots (``bool``, *optional*):
             True, if other bots can be created to be controlled by the bot.
             Returned only in :meth:`~pyrogram.Client.get_chat`.
@@ -664,6 +668,7 @@ class Chat(Object):
         can_view_stars_revenue: Optional[bool] = None,
         can_view_stats: Optional[bool] = None,
         can_send_voice_messages: Optional[bool] = None,
+        has_welcome_messages: Optional[bool] = None,
         can_manage_bots: Optional[bool] = None,
         common_chats: Optional[int] = None,
         is_ads_enabled: Optional[bool] = None,
@@ -745,6 +750,7 @@ class Chat(Object):
         self.has_protected_content = has_protected_content
         self.has_visible_history = has_visible_history
         self.has_aggressive_anti_spam_enabled = has_aggressive_anti_spam_enabled
+        self.has_welcome_messages = has_welcome_messages
         self.has_automatic_translation = has_automatic_translation
         self.has_forum_tabs = has_forum_tabs
         self.has_direct_messages_group = has_direct_messages_group
@@ -1276,8 +1282,9 @@ class Chat(Object):
             client, chat.available_reactions
         )
         parsed_chat.reactions_limit = chat.reactions_limit
-
+        parsed_chat.has_welcome_messages = getattr(chat, "has_welcome_messages", None)
         return parsed_chat
+
 
     @staticmethod
     async def _parse_full_channel(
@@ -1403,6 +1410,7 @@ class Chat(Object):
         parsed_chat.gift_count = channel.stargifts_count
         parsed_chat.sticker_set_name = getattr(channel.stickerset, "short_name", None)
         parsed_chat.is_paid_messages_available = channel.paid_messages_available
+        parsed_chat.has_welcome_messages = getattr(channel, "has_welcome_messages", None)
         parsed_chat.guard_bot = await types.User._parse(client, users.get(channel.guard_bot_id))
 
         if parsed_chat.community_id:
