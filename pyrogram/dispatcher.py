@@ -17,10 +17,12 @@
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
 import asyncio
+import contextvars
 import inspect
 import logging
 from collections import OrderedDict
-from typing import Dict
+from contextlib import asynccontextmanager
+from typing import Dict, Optional, Tuple
 
 import pyrogram
 from pyrogram import utils
@@ -41,6 +43,7 @@ from pyrogram.handlers import (
     Handler,
     InlineQueryHandler,
     ManagedBotUpdatedHandler,
+    MessageGenerationStoppedHandler,
     MessageHandler,
     MessageReactionCountHandler,
     MessageReactionHandler,
@@ -76,8 +79,8 @@ from pyrogram.raw.types import (
     UpdateDeleteMessages,
     UpdateEditChannelMessage,
     UpdateEditEphemeralMessage,
-    UpdateEditMessage,
     UpdateEphemeralBotCallbackQuery,
+    UpdateEditMessage,
     UpdateInlineBotCallbackQuery,
     UpdateManagedBot,
     UpdateMessagePoll,
@@ -87,19 +90,28 @@ from pyrogram.raw.types import (
     UpdateNewMessage,
     UpdateNewScheduledMessage,
     UpdateStory,
+    UpdateChannelUserTyping,
+    UpdateChatUserTyping,
     UpdateUserStatus,
+    UpdateUserTyping,
 )
 
 log = logging.getLogger(__name__)
+
+_current_worker: "contextvars.ContextVar[Optional[Tuple]]" = contextvars.ContextVar(
+    "wzgram_dispatch_worker", default=None
+)
 
 
 class Dispatcher:
     NEW_MESSAGE_UPDATES = (UpdateNewMessage, UpdateNewChannelMessage, UpdateNewScheduledMessage, UpdateNewEphemeralMessage)
     EDIT_MESSAGE_UPDATES = (UpdateEditMessage, UpdateEditChannelMessage, UpdateEditEphemeralMessage)
     DELETE_MESSAGES_UPDATES = (UpdateDeleteMessages, UpdateDeleteChannelMessages, UpdateDeleteEphemeralMessages)
-    CALLBACK_QUERY_UPDATES = (UpdateBotCallbackQuery, UpdateInlineBotCallbackQuery, UpdateBusinessBotCallbackQuery, UpdateEphemeralBotCallbackQuery)
+    CALLBACK_QUERY_UPDATES = (UpdateBotCallbackQuery, UpdateInlineBotCallbackQuery, UpdateBusinessBotCallbackQuery,
+                              UpdateEphemeralBotCallbackQuery)
     CHAT_MEMBER_UPDATES = (UpdateChatParticipant, UpdateChannelParticipant)
     USER_STATUS_UPDATES = (UpdateUserStatus,)
+    TYPING_UPDATES = (UpdateUserTyping, UpdateChatUserTyping, UpdateChannelUserTyping)
     BOT_INLINE_QUERY_UPDATES = (UpdateBotInlineQuery,)
     POLL_UPDATES = (UpdateMessagePoll, UpdateMessagePollVote)
     CHOSEN_INLINE_RESULT_UPDATES = (UpdateBotInlineSend,)
@@ -118,14 +130,27 @@ class Dispatcher:
     MANAGED_BOT_UPDATES = (UpdateManagedBot,)
     GUEST_MESSAGE_UPDATES = (UpdateBotGuestChatQuery,)
 
+    ENQUEUE_TIMEOUT = 5
+
     def __init__(self, client: "pyrogram.Client"):
         self.client = client
 
         self.handler_worker_tasks = []
         self.locks_list = []
+        self._modify_lock = asyncio.Lock()
 
-        self.updates_queue = asyncio.Queue()
+        self.updates_queue = asyncio.Queue(maxsize=256)
         self.groups = OrderedDict()
+
+        self.listeners = getattr(client, "listeners", None)
+        self.listener_types = {
+            MessageHandler: pyrogram.enums.ListenerTypes.MESSAGE,
+            CallbackQueryHandler: pyrogram.enums.ListenerTypes.CALLBACK_QUERY,
+        }
+
+        self.relief_workers = set()
+        self.parked = 0
+        self.relief_capped = False
 
         async def message_parser(update, users, chats):
             return (
@@ -144,7 +169,6 @@ class Dispatcher:
             )
 
         async def edited_message_parser(update, users, chats):
-            # Edited messages are parsed the same way as new messages, but the handler is different
             parsed, _ = await message_parser(update, users, chats)
 
             return (
@@ -154,7 +178,7 @@ class Dispatcher:
 
         async def deleted_messages_parser(update, users, chats):
             return (
-                await utils.parse_deleted_messages(self.client, update, users, chats),
+                utils.parse_deleted_messages(self.client, update, users, chats),
                 DeletedMessagesHandler,
             )
 
@@ -164,6 +188,18 @@ class Dispatcher:
                 CallbackQueryHandler
             )
 
+        async def message_generation_stopped_parser(update, users, chats):
+            stopped = pyrogram.types.MessageGenerationStopped._parse(
+                self.client, update, users, chats
+            )
+
+            # typing updates carry every SendMessageAction, and only the stop one has a
+            # handler; type(None) matches nothing, so the rest fall through to raw handlers
+            if stopped is None:
+                return None, type(None)
+
+            return stopped, MessageGenerationStoppedHandler
+
         async def user_status_parser(update, users, chats):
             return (
                 pyrogram.types.User._parse_user_status(self.client, update),
@@ -172,7 +208,7 @@ class Dispatcher:
 
         async def inline_query_parser(update, users, chats):
             return (
-                await pyrogram.types.InlineQuery._parse(self.client, update, users),
+                pyrogram.types.InlineQuery._parse(self.client, update, users),
                 InlineQueryHandler
             )
 
@@ -184,19 +220,19 @@ class Dispatcher:
 
         async def chosen_inline_result_parser(update, users, chats):
             return (
-                await pyrogram.types.ChosenInlineResult._parse(self.client, update, users),
+                pyrogram.types.ChosenInlineResult._parse(self.client, update, users),
                 ChosenInlineResultHandler
             )
 
         async def chat_member_updated_parser(update, users, chats):
             return (
-                await pyrogram.types.ChatMemberUpdated._parse(self.client, update, users, chats),
+                pyrogram.types.ChatMemberUpdated._parse(self.client, update, users, chats),
                 ChatMemberUpdatedHandler
             )
 
         async def chat_join_request_parser(update, users, chats):
             return (
-                await pyrogram.types.ChatJoinRequest._parse(self.client, update, users, chats),
+                pyrogram.types.ChatJoinRequest._parse(self.client, update, users, chats),
                 ChatJoinRequestHandler
             )
 
@@ -220,36 +256,35 @@ class Dispatcher:
 
         async def message_reaction_parser(update, users, chats):
             return (
-                await pyrogram.types.MessageReactionUpdated._parse(self.client, update, users, chats),
+                pyrogram.types.MessageReactionUpdated._parse(self.client, update, users, chats),
                 MessageReactionHandler
             )
 
         async def message_reaction_count_parser(update, users, chats):
             return (
-                await pyrogram.types.MessageReactionCountUpdated._parse(self.client, update, users, chats),
+                pyrogram.types.MessageReactionCountUpdated._parse(self.client, update, users, chats),
                 MessageReactionCountHandler
             )
 
         async def chat_boost_parser(update, users, chats):
             return (
-                await pyrogram.types.ChatBoostUpdated._parse(self.client, update, users, chats),
+                pyrogram.types.ChatBoostUpdated._parse(self.client, update, users, chats),
                 ChatBoostHandler
             )
 
         async def purchased_paid_media_parser(update, users, chats):
             return (
-                await pyrogram.types.PurchasedPaidMedia._parse(self.client, update, users),
+                pyrogram.types.PurchasedPaidMedia._parse(self.client, update, users),
                 PurchasedPaidMediaHandler
             )
 
         async def business_connection_parser(update, users, chats):
             return (
-                await pyrogram.types.BusinessConnection._parse(self.client, update, users),
+                pyrogram.types.BusinessConnection._parse(self.client, update, users),
                 BusinessConnectionHandler
             )
 
         async def business_message_parser(update, users, chats):
-            # Business messages are parsed the same way as regular messages, but the handler is different
             parsed, _ = await message_parser(update, users, chats)
 
             return (
@@ -258,7 +293,6 @@ class Dispatcher:
             )
 
         async def edited_business_message_parser(update, users, chats):
-            # Edited messages are parsed the same way as regular messages, but the handler is different
             parsed, _ = await message_parser(update, users, chats)
 
             return (
@@ -267,7 +301,6 @@ class Dispatcher:
             )
 
         async def deleted_business_messages_parser(update, users, chats):
-            # Deleted messages are parsed the same way as regular messages, but the handler is different
             parsed, _ = await deleted_messages_parser(update, users, chats)
 
             return (
@@ -282,8 +315,6 @@ class Dispatcher:
             )
 
         async def guest_message_parser(update, users, chats):
-            # Guest messages are parsed the same way as new messages, but the handler is different
-            # Pre-parse referenced messages so they get cached before the main message
             for ref in update.reference_messages or []:
                 await pyrogram.types.Message._parse(self.client, ref, users, chats)
             parsed, _ = await message_parser(update, users, chats)
@@ -299,6 +330,7 @@ class Dispatcher:
             Dispatcher.DELETE_MESSAGES_UPDATES: deleted_messages_parser,
             Dispatcher.CALLBACK_QUERY_UPDATES: callback_query_parser,
             Dispatcher.USER_STATUS_UPDATES: user_status_parser,
+            Dispatcher.TYPING_UPDATES: message_generation_stopped_parser,
             Dispatcher.BOT_INLINE_QUERY_UPDATES: inline_query_parser,
             Dispatcher.POLL_UPDATES: poll_parser,
             Dispatcher.CHOSEN_INLINE_RESULT_UPDATES: chosen_inline_result_parser,
@@ -321,6 +353,30 @@ class Dispatcher:
 
         self.update_parsers = {key: value for key_tuple, value in self.update_parsers.items() for key in key_tuple}
 
+    async def enqueue_update(self, update, users, chats) -> bool:
+        """Hand an update to the workers, waiting for room. Returns False if dropped."""
+        try:
+            self.updates_queue.put_nowait((update, users, chats))
+            return True
+        except asyncio.QueueFull:
+            pass
+
+        try:
+            await asyncio.wait_for(
+                self.updates_queue.put((update, users, chats)),
+                self.ENQUEUE_TIMEOUT
+            )
+        except asyncio.TimeoutError:
+            log.warning(
+                "Dropping %s update after %ss: handlers cannot keep up with the "
+                "update rate (queue size %s). Consider raising `workers` or "
+                "moving slow work off the handler.",
+                type(update).__name__, self.ENQUEUE_TIMEOUT, self.updates_queue.maxsize
+            )
+            return False
+        else:
+            return True
+
     async def start(self):
         if callable(self.client.start_handler):
             try:
@@ -341,6 +397,11 @@ class Dispatcher:
             if not self.client.skip_updates:
                 await self.client.recover_gaps()
 
+    def prune_workers(self):
+        self.handler_worker_tasks = [
+            t for t in self.handler_worker_tasks if not t.done()
+        ]
+
     async def stop(self, clear_handlers: bool = True):
         if callable(self.client.stop_handler):
             try:
@@ -349,41 +410,100 @@ class Dispatcher:
                 log.exception(e)
 
         if not self.client.no_updates:
-            for i in range(self.client.workers):
-                self.updates_queue.put_nowait(None)
+            self.parked = 0
 
-            for i in self.handler_worker_tasks:
-                await i
+            for i in range(self.client.workers + len(self.relief_workers)):
+                try:
+                    self.updates_queue.put_nowait(None)
+                except asyncio.QueueFull:
+                    try:
+                        await asyncio.wait_for(
+                            self.updates_queue.put(None), self.ENQUEUE_TIMEOUT
+                        )
+                    except asyncio.TimeoutError:
+                        log.warning(
+                            "Updates queue still full during stop; "
+                            "cancelling remaining handler workers"
+                        )
+                        break
+
+            for i in [*self.handler_worker_tasks, *self.relief_workers]:
+                try:
+                    await asyncio.wait_for(i, timeout=10)
+                except asyncio.TimeoutError:
+                    log.warning("Handler worker task timed out during stop")
+                    i.cancel()
+                    try:
+                        await i
+                    except asyncio.CancelledError:
+                        pass
+                except Exception:
+                    pass
+
+            # a sentinel a cancelled worker never took retires a worker of the
+            # next generation the instant it starts, and parsed updates left
+            # here hold their peer graphs for as long as the client lives
+            while not self.updates_queue.empty():
+                try:
+                    self.updates_queue.get_nowait()
+                except asyncio.QueueEmpty:
+                    break
+
+            self.relief_workers.clear()
+            self.relief_capped = False
+            self.locks_list.clear()
+            self.handler_worker_tasks.clear()
 
             if clear_handlers:
-                self.handler_worker_tasks.clear()
                 self.groups.clear()
 
             log.info("Stopped %s HandlerTasks", self.client.workers)
 
+    @asynccontextmanager
+    async def _barrier(self):
+        """Hold every worker lock while the handler groups are edited.
+
+        Releases exactly what it acquired: ``locks_list`` is rebuilt on every
+        dispatcher start and cleared on stop, so releasing whatever the list
+        holds at the end can either release a lock this never took or, worse,
+        leave one held and stop the workers for good.
+        """
+        acquired = []
+
+        try:
+            for lock in list(self.locks_list):
+                await lock.acquire()
+                acquired.append(lock)
+
+            yield
+        except Exception as e:
+            log.exception("Failed to edit handlers: %s", e)
+        finally:
+            for lock in acquired:
+                lock.release()
+
     def add_handler(self, handler: Handler, group: int):
         async def fn():
-            for lock in self.locks_list:
-                await lock.acquire()
-
-            try:
+            async with self._barrier():
                 if group not in self.groups:
                     self.groups[group] = []
                     self.groups = OrderedDict(sorted(self.groups.items()))
 
                 self.groups[group].append(handler)
-            finally:
-                for lock in self.locks_list:
-                    lock.release()
 
-        self.client.loop.create_task(fn())
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            if group not in self.groups:
+                self.groups[group] = []
+                self.groups = OrderedDict(sorted(self.groups.items()))
+            self.groups[group].append(handler)
+        else:
+            utils.run_in_background(fn(), loop)
 
     def remove_handler(self, handler: Handler, group: int):
         async def fn():
-            for lock in self.locks_list:
-                await lock.acquire()
-
-            try:
+            async with self._barrier():
                 if group not in self.groups:
                     raise ValueError(
                         f"Group {group} does not exist. Handler was not removed."
@@ -393,14 +513,73 @@ class Dispatcher:
 
                 if not self.groups[group]:
                     del self.groups[group]
-            finally:
-                for lock in self.locks_list:
-                    lock.release()
 
-        self.client.loop.create_task(fn())
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            if group in self.groups:
+                self.groups[group].remove(handler)
+                if not self.groups[group]:
+                    del self.groups[group]
+        else:
+            utils.run_in_background(fn(), loop)
 
-    async def handler_worker(self, lock):
+    def park(self, lock=None) -> bool:
+        """Register that a handler worker is about to block on a listener.
+
+        Handler callbacks are awaited inline in the worker, so a callback that
+        waits for a reply holds its worker for the whole conversation. Left
+        alone, the worker-th concurrent conversation exhausts the pool and no
+        worker is left to deliver the very updates the parked ones are waiting
+        for. Every parked worker is therefore covered one for one by a relief
+        worker sharing its lock — the parked worker is not holding it, so
+        ``locks_list`` never changes and the barrier in ``add_handler`` is
+        untouched. Relief is not capped separately: parked workers cannot
+        outnumber listeners, and those are already bounded process-wide.
+        """
+        if lock is None:
+            entry = _current_worker.get()
+
+            if entry is None or entry[0] is not self:
+                return False
+
+            lock = entry[1]
+
+        self.parked += 1
+
+        if not self.relief_capped and len(self.relief_workers) >= self.client.workers * 4:
+            self.relief_capped = True
+            log.warning(
+                "%s conversations are parked inside handlers. They are covered, "
+                "but a flow that waits this often is cheaper driven from its own "
+                "task or from register_next_step_handler.",
+                len(self.relief_workers)
+            )
+
+        relief = self.client.loop.create_task(self.handler_worker(lock, relief=True))
+
+        # a retiring worker takes itself out, so the set never needs sweeping
+        self.relief_workers.add(relief)
+        relief.add_done_callback(self.relief_workers.discard)
+
+        return True
+
+    def unpark(self):
+        if self.parked:
+            self.parked -= 1
+
+    async def handler_worker(self, lock, relief: bool = False):
+        _current_worker.set((self, lock))
+
         while True:
+            if relief and self.parked < len(self.relief_workers):
+                break
+
+            if self.client.rate_limiter is not None and not self.client.rate_limiter.is_closed:
+                congestion = self.client.rate_limiter.congestion()
+                if congestion > 0.8:
+                    await asyncio.sleep(min(0.5, congestion * 2))
+
             packet = await self.updates_queue.get()
 
             if packet is None:
@@ -416,53 +595,65 @@ class Dispatcher:
                     else (None, type(None))
                 )
 
+                consumed = False
+
+                if self.listeners and parsed_update is not None:
+                    listener_type = self.listener_types.get(handler_type)
+
+                    if listener_type is not None:
+                        consumed = await self.listeners.feed(
+                            self.client, listener_type, parsed_update
+                        )
+
                 async with lock:
-                    for group in self.groups.values():
-                        for handler in group:
-                            if isinstance(handler, ErrorHandler):
-                                continue
+                    groups_snapshot = list(self.groups.items())
 
-                            args = None
+                for group, handlers in groups_snapshot:
+                    for handler in handlers:
+                        if isinstance(handler, ErrorHandler):
+                            continue
 
-                            if isinstance(handler, handler_type):
-                                try:
-                                    if await handler.check(self.client, parsed_update):
-                                        args = (parsed_update,)
-                                except Exception as e:
-                                    log.exception(e)
-                                    continue
+                        args = None
 
-                            elif isinstance(handler, RawUpdateHandler):
-                                try:
-                                    if await handler.check(self.client, update):
-                                        args = (update, users, chats)
-                                except Exception as e:
-                                    log.exception(e)
-                                    continue
-
-                            if args is None:
-                                continue
-
+                        if not consumed and isinstance(handler, handler_type):
                             try:
-                                if inspect.iscoroutinefunction(handler.callback):
-                                    await handler.callback(self.client, *args)
-                                else:
-                                    await self.client.loop.run_in_executor(
-                                        self.client.executor,
-                                        handler.callback,
-                                        self.client,
-                                        *args
-                                    )
-                            except pyrogram.StopPropagation:
-                                raise
-                            except pyrogram.ContinuePropagation:
+                                if await handler.check(self.client, parsed_update):
+                                    args = (parsed_update,)
+                            except Exception as e:
+                                log.exception(e)
                                 continue
-                            except Exception as exc:
-                                await self.handle_update_handler_exception(
-                                    exc, handler, update, users, chats
-                                )
 
-                            break
+                        elif isinstance(handler, RawUpdateHandler):
+                            try:
+                                if await handler.check(self.client, update):
+                                    args = (update, users, chats)
+                            except Exception as e:
+                                log.exception(e)
+                                continue
+
+                        if args is None:
+                            continue
+
+                        try:
+                            if inspect.iscoroutinefunction(handler.callback):
+                                await handler.callback(self.client, *args)
+                            else:
+                                await self.client.loop.run_in_executor(
+                                    self.client.executor,
+                                    handler.callback,
+                                    self.client,
+                                    *args
+                                )
+                        except pyrogram.StopPropagation:
+                            raise
+                        except pyrogram.ContinuePropagation:
+                            continue
+                        except Exception as exc:
+                            await self.handle_update_handler_exception(
+                                exc, handler, update, users, chats
+                            )
+
+                        break
             except pyrogram.StopPropagation:
                 pass
             except Exception as e:

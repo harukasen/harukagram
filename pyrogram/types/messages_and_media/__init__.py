@@ -58,6 +58,7 @@ from .game import Game
 from .general_forum_topic_hidden import GeneralForumTopicHidden
 from .general_forum_topic_unhidden import GeneralForumTopicUnhidden
 from .gift import Gift
+from .gift_background import GiftBackground
 from .gift_attribute import GiftAttribute
 from .gift_auction import GiftAuction
 from .gift_auction_state import GiftAuctionState
@@ -85,6 +86,7 @@ from .managed_bot_created import ManagedBotCreated
 from .mask_position import MaskPosition
 from .media_area import MediaArea
 from .message import Message
+from .message_generation_stopped import MessageGenerationStopped
 from .message_content import MessageContent
 from .message_entity import MessageEntity
 from .message_origin import MessageOrigin
@@ -141,14 +143,17 @@ from .rich_block import (
     RichBlockUnsupported,
     RichBlockVideo,
     RichBlockVoiceNote,
+    RichBlockExpandableBlockQuotation,
+    RichBlockButtons,
 )
 from .rich_message import RichMessage
 from .rich_message_button import RichMessageButton
 from .rich_text_button import RichTextButton
-from .rich_block_buttons import RichBlockButtons
 from .input_rich_block_buttons import InputRichBlockButtons
-from .rich_block_expandable_block_quotation import RichBlockExpandableBlockQuotation
-from .input_rich_block_expandable_block_quotation import InputRichBlockExpandableBlockQuotation
+from ..input_content.input_rich_block import (
+    InputRichBlockBlockQuotation,
+    InputRichBlockExpandableBlockQuotation,
+)
 from .rich_block_document import RichBlockDocument
 from .input_rich_block_document import InputRichBlockDocument
 from .rich_text import (
@@ -222,6 +227,31 @@ from .voice import Voice
 from .web_app_data import WebAppData
 from .web_page import WebPage
 from .write_access_allowed import WriteAccessAllowed
+from ..input_content.input_rich_block import (
+    InputRichBlockTable,
+    InputRichBlockTableCell,
+    InputRichBlockParagraph,
+    InputRichBlockSectionHeading,
+    InputRichBlockPreformatted,
+    InputRichBlockFooter,
+    InputRichBlockDivider,
+    InputRichBlockMathematicalExpression,
+    InputRichBlockAnchor,
+    InputRichBlockList,
+    InputRichBlockListItem,
+    InputRichBlockBlockQuotation,
+    InputRichBlockPullQuotation,
+    InputRichBlockCollage,
+    InputRichBlockSlideshow,
+    InputRichBlockDetails,
+    InputRichBlockMap,
+    InputRichBlockAnimation,
+    InputRichBlockAudio,
+    InputRichBlockPhoto,
+    InputRichBlockVideo,
+    InputRichBlockVoiceNote,
+    InputRichBlockThinking,
+)
 
 __all__ = [
     "Animation",
@@ -270,6 +300,7 @@ __all__ = [
     "GeneralForumTopicHidden",
     "GeneralForumTopicUnhidden",
     "Gift",
+    "GiftBackground",
     "GiftAttribute",
     "GiftAuction",
     "GiftAuctionState",
@@ -299,6 +330,7 @@ __all__ = [
     "MaskPosition",
     "MediaArea",
     "Message",
+    "MessageGenerationStopped",
     "MessageContent",
     "MessageEntity",
     "MessageOrigin",
@@ -362,6 +394,7 @@ __all__ = [
     "InputRichBlockButtons",
     "InputRichBlockDocument",
     "InputRichBlockExpandableBlockQuotation",
+    "InputRichBlockBlockQuotation",
     "RichText",
     "RichTextAnchor",
     "RichTextAnchorLink",
@@ -431,3 +464,14 @@ __all__ = [
     "WebPage",
     "WriteAccessAllowed",
 ]
+
+__all__.extend([
+    "InputRichBlockTable", "InputRichBlockTableCell", "InputRichBlockParagraph",
+    "InputRichBlockSectionHeading", "InputRichBlockPreformatted", "InputRichBlockFooter",
+    "InputRichBlockDivider", "InputRichBlockMathematicalExpression", "InputRichBlockAnchor",
+    "InputRichBlockList", "InputRichBlockListItem", "InputRichBlockBlockQuotation",
+    "InputRichBlockPullQuotation", "InputRichBlockCollage", "InputRichBlockSlideshow",
+    "InputRichBlockDetails", "InputRichBlockMap", "InputRichBlockAnimation",
+    "InputRichBlockAudio", "InputRichBlockPhoto", "InputRichBlockVideo",
+    "InputRichBlockVoiceNote", "InputRichBlockThinking",
+])

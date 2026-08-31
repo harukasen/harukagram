@@ -19,8 +19,8 @@
 from typing import List, Optional
 
 import pyrogram
-from pyrogram import raw, types
-
+from pyrogram import raw
+from pyrogram import types
 from ..object import Object
 
 
@@ -32,14 +32,15 @@ class InlineKeyboardMarkup(Object):
             List of button rows, each represented by a List of InlineKeyboardButton objects.
 
         force_reply (``bool``, *optional*):
-            Pass *True* if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'.
-            The value of the field can't be changed when the inline keyboard is edited.
+            Pass True if the reply interface must be shown to the user, as if they had manually
+            selected the bot's message and tapped 'Reply'. The value cannot be changed by editing
+            the keyboard.
     """
 
     def __init__(
         self,
         inline_keyboard: List[List["types.InlineKeyboardButton"]],
-        force_reply: Optional[bool] = None,
+        force_reply: Optional[bool] = None
     ):
         super().__init__()
 
@@ -47,12 +48,20 @@ class InlineKeyboardMarkup(Object):
         self.force_reply = force_reply
 
     @staticmethod
-    def read(reply_markup: "raw.types.ReplyInlineMarkup"):
+    def read(o):
+        inline_keyboard = []
+
+        for i in o.rows:
+            row = []
+
+            for j in i.buttons:
+                row.append(types.InlineKeyboardButton.read(j))
+
+            inline_keyboard.append(row)
+
         return InlineKeyboardMarkup(
-            inline_keyboard=[
-                [types.InlineKeyboardButton.read(j) for j in i.buttons] for i in reply_markup.rows
-            ],
-            force_reply=reply_markup.force_reply,
+            inline_keyboard=inline_keyboard,
+            force_reply=o.force_reply
         )
 
     async def write(self, client: "pyrogram.Client"):
@@ -64,15 +73,15 @@ class InlineKeyboardMarkup(Object):
             for b in r:
                 buttons.append(await b.write(client))
 
-            rows.append(raw.types.KeyboardButtonRow(buttons=buttons))
+            rows.append(raw.types.KeyboardInlineButtonRow(buttons=buttons))
 
-        return raw.types.ReplyInlineMarkup(rows=rows, force_reply=self.force_reply)
+        return raw.types.ReplyInlineMarkup(rows=rows, force_reply=self.force_reply or None)
 
         # There seems to be a Python issues with nested async comprehensions.
         # See: https://bugs.python.org/issue33346
         #
         # return raw.types.ReplyInlineMarkup(
-        #     rows=[raw.types.KeyboardButtonRow(
+        #     rows=[raw.types.KeyboardInlineButtonRow(
         #         buttons=[await j.write(client) for j in i]
         #     ) for i in self.inline_keyboard]
         # )

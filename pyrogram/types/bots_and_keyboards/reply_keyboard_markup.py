@@ -16,11 +16,11 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import List, Optional, Union
+from typing import List, Union, Optional
 
 import pyrogram
-from pyrogram import raw, types
-
+from pyrogram import raw
+from pyrogram import types
 from ..object import Object
 
 
@@ -56,8 +56,8 @@ class ReplyKeyboardMarkup(Object):
             The placeholder to be shown in the input field when the keyboard is active; 1-64 characters.
 
         force_reply (``bool``, *optional*):
-            Pass *True* if the reply interface must be shown to the user, as if they had manually selected the bot's message and tapped 'Reply'.
-            The value of the field can't be changed when the inline keyboard is edited.
+            Pass True if the reply interface must be shown to the user, as if they had manually
+            selected the bot's message and tapped 'Reply'.
     """
 
     def __init__(
@@ -68,7 +68,7 @@ class ReplyKeyboardMarkup(Object):
         one_time_keyboard: Optional[bool] = None,
         selective: Optional[bool] = None,
         placeholder: Optional[str] = None,
-        force_reply: Optional[bool] = None,
+        force_reply: Optional[bool] = None
     ):
         super().__init__()
 
@@ -82,8 +82,18 @@ class ReplyKeyboardMarkup(Object):
 
     @staticmethod
     def read(kb: "raw.base.ReplyMarkup"):
+        keyboard = []
+
+        for i in kb.rows:
+            row = []
+
+            for j in i.buttons:
+                row.append(types.KeyboardButton.read(j))
+
+            keyboard.append(row)
+
         return ReplyKeyboardMarkup(
-            keyboard=[[types.KeyboardButton.read(j) for j in i.buttons] for i in kb.rows],
+            keyboard=keyboard,
             is_persistent=kb.persistent,
             resize_keyboard=kb.resize,
             one_time_keyboard=kb.single_use,
@@ -94,19 +104,17 @@ class ReplyKeyboardMarkup(Object):
 
     async def write(self, _: "pyrogram.Client"):
         return raw.types.ReplyKeyboardMarkup(
-            rows=[
-                raw.types.KeyboardButtonRow(
-                    buttons=[
-                        types.KeyboardButton(j).write() if isinstance(j, str) else j.write()
-                        for j in i
-                    ]
-                )
-                for i in self.keyboard
-            ],
+            rows=[raw.types.KeyboardButtonRow(
+                buttons=[
+                    types.KeyboardButton(j).write()
+                    if isinstance(j, str) else j.write()
+                    for j in i
+                ]
+            ) for i in self.keyboard],
             resize=self.resize_keyboard or None,
             single_use=self.one_time_keyboard or None,
             selective=self.selective or None,
             persistent=self.is_persistent or None,
             placeholder=self.placeholder or None,
-            force_reply=self.force_reply
+            force_reply=self.force_reply or None
         )

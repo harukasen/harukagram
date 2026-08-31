@@ -18,6 +18,7 @@
 
 from .block_list import BlockList
 from .business_schedule import BusinessSchedule
+from .block_alignment import BlockAlignment
 from .button_style import ButtonStyle
 from .chat_action import ChatAction
 from .chat_event_action import ChatEventAction
@@ -34,6 +35,7 @@ from .gift_for_resale_order import GiftForResaleOrder
 from .gift_purchase_offer_state import GiftPurchaseOfferState
 from .gift_type import GiftType
 from .mask_point_type import MaskPointType
+from .listener_types import ListenerTypes
 from .media_area_type import MediaAreaType
 from .message_entity_type import MessageEntityType
 from .message_media_type import MessageMediaType
@@ -51,6 +53,7 @@ from .privacy_key import PrivacyKey
 from .privacy_rule_type import PrivacyRuleType
 from .profile_tab import ProfileTab
 from .proxy_scheme import ProxyScheme
+from .rich_button_style import RichButtonStyle
 from .sent_code_type import SentCodeType
 from .sticker_type import StickerType
 from .stories_privacy_rules import StoriesPrivacyRules
@@ -63,6 +66,7 @@ from .user_status import UserStatus
 __all__ = [
     'BlockList',
     'BusinessSchedule',
+    'BlockAlignment',
     'ButtonStyle',
     'ChatAction',
     'ChatEventAction',
@@ -79,6 +83,7 @@ __all__ = [
     'GiftPurchaseOfferState',
     'GiftType',
     'MaskPointType',
+    'ListenerTypes',
     'MediaAreaType',
     'MessageEntityType',
     'MessageMediaType',
@@ -96,6 +101,7 @@ __all__ = [
     'PrivacyRuleType',
     'ProfileTab',
     'ProxyScheme',
+    'RichButtonStyle',
     'SentCodeType',
     'StickerType',
     'StoriesPrivacyRules',

@@ -20,6 +20,7 @@ from typing import Dict, List, Literal, Optional, Union
 
 import pyrogram
 from pyrogram import raw, types
+from pyrogram.enums import BlockAlignment
 
 from ..object import Object
 
@@ -85,6 +86,7 @@ class RichBlock(Object):
     - :obj:`~pyrogram.types.RichBlockAnchor`
     - :obj:`~pyrogram.types.RichBlockList`
     - :obj:`~pyrogram.types.RichBlockBlockQuotation`
+    - :obj:`~pyrogram.types.RichBlockExpandableBlockQuotation`
     - :obj:`~pyrogram.types.RichBlockPullQuotation`
     - :obj:`~pyrogram.types.RichBlockCollage`
     - :obj:`~pyrogram.types.RichBlockSlideshow`
@@ -96,6 +98,8 @@ class RichBlock(Object):
     - :obj:`~pyrogram.types.RichBlockPhoto`
     - :obj:`~pyrogram.types.RichBlockVideo`
     - :obj:`~pyrogram.types.RichBlockVoiceNote`
+    - :obj:`~pyrogram.types.RichBlockButtons`
+    - :obj:`~pyrogram.types.RichBlockDocument`
     - :obj:`~pyrogram.types.RichBlockThinking`
     - :obj:`~pyrogram.types.RichBlockUnsupported`
     """
@@ -109,21 +113,9 @@ class RichBlock(Object):
         rich_block: "raw.base.PageBlock",
         photos: Dict[int, "raw.base.Photo"] = {},
         documents: Dict[int, "raw.base.Document"] = {},
-        part: Optional[bool] = None,
         users: Dict[int, "raw.base.User"] = {},
         chats: Dict[int, "raw.base.Chat"] = {},
     ) -> "RichBlock":
-        if isinstance(rich_block, raw.types.PageBlockButtonRow):
-            return await types.RichBlockButtons._parse(client, rich_block)
-        if isinstance(rich_block, raw.types.PageBlockDocument):
-            return await types.RichBlockDocument._parse(client, rich_block)
-        if isinstance(rich_block, raw.types.PageBlockBlockquote):
-            if rich_block.collapsed:
-                return await types.RichBlockExpandableBlockQuotation._parse(client, rich_block)
-            return RichBlockBlockQuotation(
-                text=await types.RichText._parse(client, rich_block.text),
-                caption=await types.RichText._parse(client, rich_block.caption),
-            )
         if isinstance(rich_block, raw.types.PageBlockParagraph):
             return RichBlockParagraph(
                 text=await types.RichText._parse(client, rich_block.text),
@@ -184,7 +176,7 @@ class RichBlock(Object):
                 blocks=types.List(
                     [
                         await types.RichBlock._parse(
-                            client, i, photos, documents, part, users, chats
+                            client, i, photos, documents, users, chats
                         )
                         for i in rich_block.blocks
                     ]
@@ -192,6 +184,12 @@ class RichBlock(Object):
                 credit=await types.RichText._parse(client, rich_block.caption),
             )
         if isinstance(rich_block, raw.types.PageBlockBlockquote):
+            if rich_block.collapsed:
+                return RichBlockExpandableBlockQuotation(
+                    text=await types.RichText._parse(client, rich_block.text),
+                    credit=await types.RichText._parse(client, rich_block.caption),
+                )
+
             return RichBlockBlockQuotation(
                 blocks=types.List(
                     [RichBlockParagraph(text=await types.RichText._parse(client, rich_block.text))]
@@ -208,7 +206,7 @@ class RichBlock(Object):
                 blocks=types.List(
                     [
                         await types.RichBlock._parse(
-                            client, i, photos, documents, part, users, chats
+                            client, i, photos, documents, users, chats
                         )
                         for i in rich_block.items
                     ]
@@ -220,7 +218,7 @@ class RichBlock(Object):
                 blocks=types.List(
                     [
                         await types.RichBlock._parse(
-                            client, i, photos, documents, part, users, chats
+                            client, i, photos, documents, users, chats
                         )
                         for i in rich_block.items
                     ]
@@ -235,7 +233,7 @@ class RichBlock(Object):
                 blocks=types.List(
                     [
                         await types.RichBlock._parse(
-                            client, i, photos, documents, part, users, chats
+                            client, i, photos, documents, users, chats
                         )
                         for i in rich_block.blocks
                     ]
@@ -252,6 +250,8 @@ class RichBlock(Object):
             )
         if isinstance(rich_block, raw.types.PageBlockVideo):
             doc = documents.get(rich_block.video_id)
+            if doc is None:
+                return RichBlockUnsupported()
             attributes = {type(i): i for i in doc.attributes}
 
             file_name = getattr(
@@ -289,13 +289,17 @@ class RichBlock(Object):
                     )
         if isinstance(rich_block, raw.types.PageBlockAudio):
             doc = documents.get(rich_block.audio_id)
+            if doc is None:
+                return RichBlockUnsupported()
             attributes = {type(i): i for i in doc.attributes}
 
             file_name = getattr(
                 attributes.get(raw.types.DocumentAttributeFilename, None), "file_name", None
             )
 
-            audio_attributes = attributes[raw.types.DocumentAttributeAudio]
+            audio_attributes = attributes.get(raw.types.DocumentAttributeAudio, None)
+            if audio_attributes is None:
+                return RichBlockUnsupported()
 
             return RichBlockAudio(
                 audio=types.Audio._parse(client, doc, audio_attributes, file_name),
@@ -309,6 +313,30 @@ class RichBlock(Object):
             )
         if isinstance(rich_block, raw.types.PageBlockThinking):
             return RichBlockThinking(text=await types.RichText._parse(client, rich_block.text))
+        if isinstance(rich_block, raw.types.PageBlockButtonRow):
+            return RichBlockButtons(
+                buttons=types.List(
+                    [
+                        await types.RichMessageButton._parse(client, button)
+                        for button in rich_block.buttons
+                    ]
+                ),
+                align=RichBlockButtons._parse_align(rich_block),
+            )
+        if isinstance(rich_block, raw.types.PageBlockDocument):
+            doc = documents.get(rich_block.document_id)
+            if doc is None:
+                return RichBlockUnsupported()
+            attributes = {type(i): i for i in doc.attributes}
+
+            file_name = getattr(
+                attributes.get(raw.types.DocumentAttributeFilename, None), "file_name", None
+            )
+
+            return RichBlockDocument(
+                document=types.Document._parse(client, doc, file_name),
+                caption=await types.RichBlockCaption._parse(client, rich_block.caption),
+            )
 
         # if isinstance(rich_block, raw.types.PageBlockAuthorDate):
         # if isinstance(rich_block, raw.types.PageBlockChannel):
@@ -440,7 +468,7 @@ class RichBlockListItem(RichBlock):
         label (``str``):
             Label of the item.
 
-        blocks (List of :obj:`pyrogram.types.RichBlock`):
+        blocks (List of :obj:`~pyrogram.types.RichBlock`):
             The content of the item.
 
         has_checkbox (``bool``, *optional*):
@@ -565,9 +593,6 @@ class RichBlockParagraph(RichBlock):
 
         self.text = text
 
-    def write(self, client=None):
-        return raw.types.PageBlockParagraph(text=types.RichText._write_sync(self.text))
-
 
 class RichBlockSectionHeading(RichBlock):
     """A section heading, corresponding to the HTML tags ``<h1>``, ``<h2>``, ``<h3>``, ``<h4>``, ``<h5>``, or ``<h6>``.
@@ -591,23 +616,6 @@ class RichBlockSectionHeading(RichBlock):
         self.text = text
         self.size = size
 
-    def write(self, client=None):
-        heading_types = {
-            1: raw.types.PageBlockHeading1,
-            2: raw.types.PageBlockHeading2,
-            3: raw.types.PageBlockHeading3,
-            4: raw.types.PageBlockHeading4,
-            5: raw.types.PageBlockHeading5,
-            6: raw.types.PageBlockHeading6,
-        }
-
-        heading_class = heading_types.get(self.size)
-        if heading_class is None:
-            raise ValueError("Heading size must be between 1 and 6")
-
-        return heading_class(
-            text=types.RichText._write_sync(self.text)
-        )
 
 class RichBlockPreformatted(RichBlock):
     """A preformatted text block, corresponding to the nested HTML tags ``<pre>`` and ``<code>``.
@@ -684,7 +692,7 @@ class RichBlockList(RichBlock):
     """A list of blocks, corresponding to the HTML tag ``<ul>`` or ``<ol>`` with multiple nested tags ``<li>``.
 
     Parameters:
-        items (List of :obj:`pyrogram.types.RichBlockListItem`):
+        items (List of :obj:`~pyrogram.types.RichBlockListItem`):
             Items of the list.
     """
 
@@ -698,7 +706,7 @@ class RichBlockBlockQuotation(RichBlock):
     """A block quotation, corresponding to the HTML tag ``<blockquote>``.
 
     Parameters:
-        blocks (List of :obj:`pyrogram.types.RichBlock`):
+        blocks (List of :obj:`~pyrogram.types.RichBlock`):
             Content of the block.
 
         credit (:obj:`~pyrogram.types.RichText`, *optional*):
@@ -710,6 +718,80 @@ class RichBlockBlockQuotation(RichBlock):
 
         self.blocks = blocks
         self.credit = credit
+
+
+class RichBlockExpandableBlockQuotation(RichBlock):
+    """A block quotation, corresponding to the HTML tag ``<blockquote>`` with the
+    custom attribute ``collapsed``.
+
+    Parameters:
+        text (:obj:`~pyrogram.types.RichText`):
+            Content of the block.
+
+        credit (:obj:`~pyrogram.types.RichText`, *optional*):
+            Credit of the block.
+    """
+
+    def __init__(self, text: "types.RichText", credit: Optional["types.RichText"] = None):
+        super().__init__()
+
+        self.text = text
+        self.credit = credit
+
+
+class RichBlockButtons(RichBlock):
+    """A block containing a list of buttons shown in one row, corresponding to the
+    custom HTML tag ``<tg-button-row>``.
+
+    Parameters:
+        buttons (List of :obj:`~pyrogram.types.RichMessageButton`):
+            The buttons.
+
+        align (:obj:`~pyrogram.enums.BlockAlignment`, *optional*):
+            Horizontal alignment of the buttons.
+    """
+
+    def __init__(
+        self,
+        buttons: List["types.RichMessageButton"],
+        align: Optional["BlockAlignment"] = None,
+    ):
+        super().__init__()
+
+        self.buttons = buttons
+        self.align = align
+
+    @staticmethod
+    def _parse_align(page_block: "raw.types.PageBlockButtonRow") -> Optional["BlockAlignment"]:
+        if page_block.align_left:
+            return BlockAlignment.LEFT
+        if page_block.align_center:
+            return BlockAlignment.CENTER
+        if page_block.align_right:
+            return BlockAlignment.RIGHT
+        return None
+
+
+class RichBlockDocument(RichBlock):
+    """A block with a general file, corresponding to the custom HTML tag ``<tg-document>``.
+
+    Parameters:
+        document (:obj:`~pyrogram.types.Document`):
+            The document.
+
+        caption (:obj:`~pyrogram.types.RichBlockCaption`, *optional*):
+            Caption of the block.
+    """
+
+    def __init__(
+        self,
+        document: "types.Document",
+        caption: Optional["types.RichBlockCaption"] = None,
+    ):
+        super().__init__()
+
+        self.document = document
+        self.caption = caption
 
 
 class RichBlockPullQuotation(RichBlock):
@@ -782,6 +864,9 @@ class RichBlockTable(RichBlock):
 
         is_striped (``bool``, *optional*):
             True, if the table is striped.
+
+        is_compact (``bool``, *optional*):
+            True, if table cells have smaller indents.
 
         caption (:obj:`~pyrogram.types.RichBlockCaption`, *optional*):
             Caption of the block.
@@ -996,9 +1081,6 @@ class RichBlockVoiceNote(RichBlock):
     Parameters:
         voice_note (:obj:`~pyrogram.types.Voice`):
             The voice note.
-
-        has_spoiler (``bool``, *optional*):
-            True, if the media preview is covered by a spoiler animation.
 
         caption (:obj:`~pyrogram.types.RichBlockCaption`, *optional*):
             Caption of the block.

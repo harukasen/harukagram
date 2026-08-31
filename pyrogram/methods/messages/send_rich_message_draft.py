@@ -1,22 +1,4 @@
-#  Pyrogram - Telegram MTProto API Client Library for Python
-#  Copyright (C) 2017-present Dan <https://github.com/delivrance>
-#
-#  This file is part of Pyrogram.
-#
-#  Pyrogram is free software: you can redistribute it and/or modify
-#  it under the terms of the GNU Lesser General Public License as published
-#  by the Free Software Foundation, either version 3 of the License, or
-#  (at your option) any later version.
-#
-#  Pyrogram is distributed in the hope that it will be useful,
-#  but WITHOUT ANY WARRANTY; without even the implied warranty of
-#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#  GNU Lesser General Public License for more details.
-#
-#  You should have received a copy of the GNU Lesser General Public License
-#  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
-
-from typing import Optional, Union
+from typing import Union, Optional
 
 import pyrogram
 from pyrogram import raw, types
@@ -32,56 +14,71 @@ class SendRichMessageDraft:
         can_stop: Optional[bool] = None,
         keep_on_stop: Optional[bool] = None,
     ) -> bool:
-        """Use this method to stream a partial rich message to a user while the message is being generated.
+        """Send a rich message draft action, allowing bots to stream partial rich messages.
 
-        .. note::
-
-            The streamed draft is ephemeral and acts as a temporary 30-second preview - once the output is finalized,
-            you must call :meth:`~pyrogram.Client.send_rich_message` with the complete message to persist it in the user's chat.
+        When generating a rich message progressively (e.g. during AI response streaming),
+        this method shows the user a typing indicator with the partial rich message content.
+        The block :obj:`~pyrogram.types.InputRichBlockThinking` — or, in the *html* and
+        *markdown* forms, the custom tag ``<tg-thinking>Thinking...</tg-thinking>`` it
+        corresponds to — may be used as a placeholder while waiting for content to be
+        generated. Both are accepted only here, so they can't be received in messages.
 
         .. include:: /_includes/usable-by/bots.rst
 
         Parameters:
             chat_id (``int`` | ``str``):
-                Unique identifier (int) or username (str) of the target chat.
+                Unique identifier (int) or username (str) of the target **private** chat.
+                Drafts are streamed as a typing action and a group or channel refuses one
+                with ``TEXTDRAFT_PEER_INVALID``.
 
             draft_id (``int``):
-                Unique identifier of the message draft, must be non-zero.
-                Changes of drafts with the same identifier are animated.
+                Unique identifier of the draft; must be non-zero.
+                Keep it constant for the whole generation, updates sharing an identifier are animated by clients.
+                A different identifier does not restart the draft, it adds a second concurrent draft,
+                and some clients collapse them into one.
 
-            rich_message (:obj:`pyrogram.types.InputRichMessage`):
-                The partial message to be streamed.
+            rich_message (:obj:`~pyrogram.types.InputRichMessage`):
+                The partial rich message to stream.
+                Use :obj:`~pyrogram.types.InputRichBlockThinking`, or the
+                ``<tg-thinking>Thinking...</tg-thinking>`` tag in *html* and *markdown*,
+                as a placeholder for content still being generated.
 
             message_thread_id (``int``, *optional*):
-                Unique identifier for the target message thread.
+                Unique identifier for a forum topic thread.
+
+            can_stop (``bool``, *optional*):
+                Pass True to show the user a button to stop further drafts. The bot then
+                receives a :obj:`~pyrogram.types.MessageGenerationStopped` update when the
+                user presses it.
+
+            keep_on_stop (``bool``, *optional*):
+                Pass True to keep the draft in the chat when the button is pressed. The draft
+                still disappears after a short time or as soon as the bot sends a message, so
+                call :meth:`~pyrogram.Client.send_rich_message` to preserve it.
 
         Returns:
             ``bool``: On success, True is returned.
 
+        .. note::
+
+            The draft is ephemeral: clients drop it after ``message_typing_draft_ttl`` seconds
+            (30 by default, server-configured) or as soon as a real message arrives, so call
+            :meth:`~pyrogram.Client.send_rich_message` to persist the result. Throttle the stream:
+            setTyping is rate-limited to 20 calls per 5s and 40 per 30s per peer.
+
         Example:
             .. code-block:: python
 
-
-                text = "Hello! I'm your <b>Pyrogram bot</b>! How can I help you?"
-                words = text.split()
                 draft_id = app.rnd_id()
-
-                # Send thinking placeholder
-                await app.send_rich_message_draft(chat_id, draft_id)
-
-                await asyncio.sleep(5)
 
                 for i, word in enumerate(words):
                     await app.send_rich_message_draft(
-                        chat_id=chat_id,
-                        draft_id=draft_id,
-                        rich_message=types.InputRichMessage(html=" ".join(words[:i+1])),
+                        chat_id, draft_id,
+                        types.InputRichMessage(html=" ".join(words[:i + 1])),
                     )
-
                     await asyncio.sleep(0.33)
 
                 await app.send_rich_message(chat_id, text)
-
         """
         return await self.invoke(
             raw.functions.messages.SetTyping(

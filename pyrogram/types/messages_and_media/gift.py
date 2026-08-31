@@ -103,6 +103,9 @@ class Gift(Object):
         symbol (:obj:`~pyrogram.types.GiftAttribute`, *optional*):
             Symbol of the upgraded gift.
 
+        background (:obj:`~pyrogram.types.GiftBackground`, *optional*):
+            Background the gift is shown on.
+
         backdrop (:obj:`~pyrogram.types.GiftAttribute`, *optional*):
             Backdrop of the upgraded gift.
 
@@ -277,7 +280,7 @@ class Gift(Object):
         owned_gift_id (``str``, *property*):
             Unique identifier of the gift.
     """
-    # TODO: background, colors
+    # TODO: Add background_emoji_id and pattern_color fields from raw.types.StarGiftAttributeModel
 
     def __init__(
         self,
@@ -308,6 +311,7 @@ class Gift(Object):
         model: Optional["types.GiftAttribute"] = None,
         symbol: Optional["types.GiftAttribute"] = None,
         backdrop: Optional["types.GiftAttribute"] = None,
+        background: Optional["types.GiftBackground"] = None,
         original_details: Optional["types.UpgradedGiftOriginalDetails"] = None,
         total_upgraded_count: Optional[int] = None,
         max_upgraded_count: Optional[int] = None,
@@ -395,6 +399,7 @@ class Gift(Object):
         self.model = model
         self.symbol = symbol
         self.backdrop = backdrop
+        self.background = background
         self.original_details = original_details
         self.total_upgraded_count = total_upgraded_count
         self.max_upgraded_count = max_upgraded_count
@@ -511,7 +516,7 @@ class Gift(Object):
             first_sale_date=utils.timestamp_to_datetime(star_gift.first_sale_date),
             last_sale_date=utils.timestamp_to_datetime(star_gift.last_sale_date),
             locked_until_date=utils.timestamp_to_datetime(star_gift.locked_until_date),
-            publisher_chat=await types.Chat._parse_chat(client, chats.get(utils.get_raw_peer_id(star_gift.released_by))),
+            publisher_chat=types.Chat._parse_chat(client, chats.get(utils.get_raw_peer_id(star_gift.released_by))),
             auction_info=types.GiftAuction._parse(star_gift),
             unique_gift_variant_count=star_gift.upgrade_variants,
             minimum_resell_star_count=star_gift.resell_min_stars,
@@ -556,7 +561,7 @@ class Gift(Object):
             type=enums.GiftType.UPGRADED,
             can_send_purchase_offer=star_gift.offer_min_stars is not None,
             gift_address=star_gift.gift_address,
-            host=await types.Chat._parse_chat(client, users.get(raw_host_id) or chats.get(raw_host_id)),
+            host=types.Chat._parse_chat(client, users.get(raw_host_id) or chats.get(raw_host_id)),
             is_burned=star_gift.burned,
             is_crafted=star_gift.crafted,
             is_premium=star_gift.require_premium,
@@ -566,14 +571,15 @@ class Gift(Object):
             model=model,
             symbol=symbol,
             backdrop=backdrop,
+            background=types.GiftBackground._parse(getattr(star_gift, "background", None)),
             title=star_gift.title,
             name=star_gift.slug,
             unique_gift_number=star_gift.num,
             original_details=original_details,
-            owner=await types.Chat._parse_chat(client, users.get(raw_owner_id) or chats.get(raw_owner_id)),
+            owner=types.Chat._parse_chat(client, users.get(raw_owner_id) or chats.get(raw_owner_id)),
             owner_address=star_gift.owner_address,
             owner_name=star_gift.owner_name,
-            publisher_chat=await types.Chat._parse_chat(client, chats.get(utils.get_raw_peer_id(star_gift.released_by))),
+            publisher_chat=types.Chat._parse_chat(client, chats.get(utils.get_raw_peer_id(star_gift.released_by))),
             regular_gift_id=star_gift.gift_id,
             resale_parameters=types.GiftResaleParameters._parse(star_gift.resell_amount, star_gift.resale_ton_only),
             total_upgraded_count=star_gift.availability_issued,
@@ -610,15 +616,15 @@ class Gift(Object):
             parsed_gift.received_gift_id = str(saved_gift.saved_id)
 
         parsed_gift.date = utils.timestamp_to_datetime(saved_gift.date) or parsed_gift.date
-        parsed_gift.receiver = await types.Chat._parse_chat(client, receiver) or parsed_gift.receiver
+        parsed_gift.receiver = types.Chat._parse_chat(client, receiver) or parsed_gift.receiver
         parsed_gift.is_name_hidden = saved_gift.name_hidden or parsed_gift.is_name_hidden
         parsed_gift.is_saved = not saved_gift.unsaved or parsed_gift.is_saved
         parsed_gift.was_refunded = saved_gift.refunded or parsed_gift.was_refunded
         parsed_gift.can_be_upgraded = saved_gift.can_upgrade or parsed_gift.can_be_upgraded
         parsed_gift.is_pinned = saved_gift.pinned_to_top or parsed_gift.is_pinned
         parsed_gift.is_upgrade_separate = saved_gift.upgrade_separate or parsed_gift.is_upgrade_separate
-        parsed_gift.sender = await types.Chat._parse_chat(client, users.get(raw_from_id) or chats.get(raw_from_id)) or parsed_gift.sender
-        parsed_gift.text = await types.FormattedText._parse(client, saved_gift.message) or parsed_gift.text
+        parsed_gift.sender = types.Chat._parse_chat(client, users.get(raw_from_id) or chats.get(raw_from_id)) or parsed_gift.sender
+        parsed_gift.text = types.FormattedText._parse(client, saved_gift.message) or parsed_gift.text
         parsed_gift.convert_star_count = saved_gift.convert_stars or parsed_gift.convert_star_count
         parsed_gift.upgrade_star_count = saved_gift.upgrade_stars or parsed_gift.upgrade_star_count
         parsed_gift.export_date = utils.timestamp_to_datetime(saved_gift.can_export_at) or parsed_gift.export_date
@@ -645,7 +651,7 @@ class Gift(Object):
         users: Dict[int, "raw.base.User"] = {},
         chats: Dict[int, "raw.base.Chat"] = {}
     ) -> "Gift":
-        # TODO: fix receiver
+        # TODO: receiver is always the action.peer but sender needs from_id; verify correctness for all gift types
         if isinstance(action_gift, raw.types.MessageActionStarGift):
             # auction_acquired
             # upgrade_msg_id
@@ -667,11 +673,14 @@ class Gift(Object):
             parsed_gift.was_refunded = action_gift.refunded or parsed_gift.was_refunded
             parsed_gift.can_be_upgraded = action_gift.can_upgrade or parsed_gift.can_be_upgraded
             parsed_gift.is_upgrade_separate = action_gift.upgrade_separate or parsed_gift.is_upgrade_separate
-            parsed_gift.text = await types.FormattedText._parse(client, action_gift.message) or parsed_gift.text
+            parsed_gift.text = (
+                await types.FormattedText._parse(client, action_gift.message)
+                or parsed_gift.text
+            )
             parsed_gift.convert_star_count = action_gift.convert_stars or parsed_gift.convert_star_count
             parsed_gift.upgrade_star_count = action_gift.upgrade_stars or parsed_gift.upgrade_star_count
-            parsed_gift.sender = await types.Chat._parse_chat(client, users.get(raw_sender_id) or chats.get(raw_sender_id)) or parsed_gift.sender
-            parsed_gift.receiver = await types.Chat._parse_chat(client, users.get(raw_receiver_id) or chats.get(raw_receiver_id)) or parsed_gift.receiver
+            parsed_gift.sender = types.Chat._parse_chat(client, users.get(raw_sender_id) or chats.get(raw_sender_id)) or parsed_gift.sender
+            parsed_gift.receiver = types.Chat._parse_chat(client, users.get(raw_receiver_id) or chats.get(raw_receiver_id)) or parsed_gift.receiver
             parsed_gift.prepaid_upgrade_hash = action_gift.prepaid_upgrade_hash or parsed_gift.prepaid_upgrade_hash
             parsed_gift.unique_gift_number = action_gift.gift_num or parsed_gift.unique_gift_number
             parsed_gift.raw = action_gift
@@ -712,11 +721,16 @@ class Gift(Object):
 
             parsed_gift.was_upgraded = action_gift.upgrade or parsed_gift.was_upgraded
             parsed_gift.is_saved = action_gift.saved or parsed_gift.is_saved
+            parsed_gift.is_name_hidden = action_gift.name_hidden or parsed_gift.is_name_hidden
+            parsed_gift.text = (
+                await types.FormattedText._parse(client, action_gift.message)
+                or parsed_gift.text
+            )
             parsed_gift.was_refunded = action_gift.refunded or parsed_gift.was_refunded
             parsed_gift.export_date = utils.timestamp_to_datetime(action_gift.can_export_at) or parsed_gift.export_date
             parsed_gift.transfer_star_count = action_gift.transfer_stars or parsed_gift.transfer_star_count
-            parsed_gift.sender = await types.Chat._parse_chat(client, users.get(raw_sender_id) or chats.get(raw_sender_id)) or parsed_gift.sender
-            parsed_gift.receiver = await types.Chat._parse_chat(client, users.get(raw_receiver_id) or chats.get(raw_receiver_id)) or parsed_gift.receiver
+            parsed_gift.sender = types.Chat._parse_chat(client, users.get(raw_sender_id) or chats.get(raw_sender_id)) or parsed_gift.sender
+            parsed_gift.receiver = types.Chat._parse_chat(client, users.get(raw_receiver_id) or chats.get(raw_receiver_id)) or parsed_gift.receiver
             parsed_gift.next_transfer_date = utils.timestamp_to_datetime(action_gift.can_transfer_at) or parsed_gift.next_transfer_date
             parsed_gift.next_resale_date = utils.timestamp_to_datetime(action_gift.can_resell_at) or parsed_gift.next_resale_date
             parsed_gift.craft_date = utils.timestamp_to_datetime(action_gift.can_craft_at) or parsed_gift.craft_date
@@ -836,8 +850,7 @@ class Gift(Object):
                 await gift.upgrade()
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the sent message is returned, otherwise, in case the
-            server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the sent message is returned.
         """
         return await self._client.upgrade_gift(
             owned_gift_id=self.owned_gift_id,
@@ -867,8 +880,7 @@ class Gift(Object):
                 await gift.transfer(to_chat_id=123)
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the sent message is returned, otherwise, in case the
-            server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the sent message is returned.
         """
         if not self.type == enums.GiftType.UPGRADED:
             raise ValueError("Only upgraded gifts can be transferred.")
@@ -924,8 +936,7 @@ class Gift(Object):
                 await gift.buy()
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the sent message is returned, otherwise, in case the
-            server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the sent message is returned.
         """
         if new_owner_chat_id is None:
             new_owner_chat_id = "me"
@@ -973,8 +984,7 @@ class Gift(Object):
                 await gift.send("me")
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the sent message is returned, otherwise, in case the
-            server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the sent message is returned.
         """
         return await self._client.send_gift(
             chat_id=chat_id,
@@ -1031,8 +1041,7 @@ class Gift(Object):
                 Pass User.paid_message_star_count for users and None otherwise.
 
         Returns:
-            :obj:`~pyrogram.types.Message` | ``None``: On success, the sent message is returned, otherwise, in case the
-            server answered with no message, None is returned.
+            :obj:`~pyrogram.types.Message`: On success, the sent Message is returned.
         """
         if not self.can_send_purchase_offer:
             raise ValueError("This gift cannot be purchased via offer.")

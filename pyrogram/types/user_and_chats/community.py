@@ -16,94 +16,83 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
-import logging
 from datetime import datetime
-from typing import Optional, Union
+from typing import Optional
 
-import pyrogram
-from pyrogram import raw, types, utils
+from pyrogram import raw, utils
 
 from ..object import Object
 
-log = logging.getLogger(__name__)
-
 
 class Community(Object):
-    """Represents a community (a group of chats).
+    """Represents a community.
+
+    A community links together several supergroups, channels and bots
+    around a shared topic or audience.
 
     Parameters:
         id (``int``):
-            Unique identifier for this chat.
-
-        have_access (``bool``):
-            If false, the community is inaccessible, and the only information known about the community is inside this class.
-            Identifier of the community can't be passed to any method
-
-        name (``str``, *optional*):
             Unique identifier for this community.
 
-        photo (:obj:`~pyrogram.types.ChatPhoto`, *optional*):
-            Community photo.
-            Suitable for downloads only.
+        title (``str``):
+            Title of the community.
 
-        date (:py:obj:`~datetime.datetime`, *optional*):
-            Date when the community was joined, or the point in time when the community was created, in case the user is not a member of any chat in the community.
+        date (:py:obj:`~datetime.datetime`):
+            Date when the community was created.
 
-        status (:obj:`~pyrogram.types.CommunityMemberStatus`, *optional*):
-            Status of the current user in the community.
+        is_creator (``bool``, *optional*):
+            True, if the current user is the creator of the community.
 
-        permissions (:obj:`~pyrogram.types.CommunityPermissions`, *optional*):
-            Actions that non-administrator community members are allowed to take in the community.
+        is_left (``bool``, *optional*):
+            True, if the current user has left the community.
+
+        is_min (``bool``, *optional*):
+            True, if this community has a reduced set of fields.
+
+        is_collapsed (``bool``, *optional*):
+            True, if the community is collapsed in the dialogs list.
+
+        dc_id (``int``, *optional*):
+            Data centre ID of the community photo.
     """
 
     def __init__(
         self,
         *,
-        client: Optional["pyrogram.Client"] = None,
-        id: Optional[int] = None,
-        have_access: Optional[bool] = None,
-        name: Optional[str] = None,
-        photo: Optional["types.ChatPhoto"] = None,
+        id: int,
+        title: str,
         date: Optional[datetime] = None,
-        status: Optional["types.CommunityMemberStatus"] = None,
-        permissions: Optional["types.CommunityPermissions"] = None,
-        raw: "raw.base.Chat",
+        is_creator: Optional[bool] = None,
+        is_left: Optional[bool] = None,
+        is_min: Optional[bool] = None,
+        is_collapsed: Optional[bool] = None,
+        dc_id: Optional[int] = None,
     ):
-        super().__init__(client)
+        super().__init__()
 
         self.id = id
-        self.have_access = have_access
-        self.name = name
-        self.photo = photo
+        self.title = title
         self.date = date
-        self.status = status
-        self.permissions = permissions
-        self.raw = raw
+        self.is_creator = is_creator
+        self.is_left = is_left
+        self.is_min = is_min
+        self.is_collapsed = is_collapsed
+        self.dc_id = dc_id
 
     @staticmethod
-    async def _parse(
-        client: "pyrogram.Client", community: Union["raw.types.Community", "raw.types.CommunityForbidden"]
-    ) -> Optional["Community"]:
-        if isinstance(community, raw.types.CommunityForbidden):
-            return Community(
-                id=utils.get_channel_id(community.id),
-                have_access=False,
-                name=community.title,
-                raw=community,
-                client=client,
-            )
+    def _parse(client, community: "raw.types.Community") -> Optional["Community"]:
+        # the chats map of an update is keyed by id across every peer kind, so a
+        # lookup by community id can hand back a Channel
+        if not isinstance(community, raw.types.Community):
+            return None
 
-        if isinstance(community, raw.types.Community):
-            return Community(
-                id=utils.get_channel_id(community.id),
-                have_access=bool(community.access_hash),
-                name=community.title,
-                photo=await types.ChatPhoto._parse(
-                    client, community.photo, utils.get_channel_id(community.id), community.access_hash or 0
-                ),
-                date=utils.timestamp_to_datetime(community.date),
-                status=types.CommunityMemberStatus._parse(community),
-                permissions=types.CommunityPermissions._parse(community.default_banned_rights),
-                raw=community,
-                client=client,
-            )
+        return Community(
+            id=community.id,
+            title=community.title,
+            date=utils.timestamp_to_datetime(community.date),
+            is_creator=community.creator,
+            is_left=community.left,
+            is_min=community.min,
+            is_collapsed=community.collapsed_in_dialogs,
+            dc_id=getattr(getattr(community, "photo", None), "dc_id", None),
+        )

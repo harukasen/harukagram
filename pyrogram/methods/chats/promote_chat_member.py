@@ -16,7 +16,7 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Union
+from typing import Union, Optional
 
 import pyrogram
 from pyrogram import raw, types, errors
@@ -27,7 +27,7 @@ class PromoteChatMember:
         self: "pyrogram.Client",
         chat_id: Union[int, str],
         user_id: Union[int, str],
-        privileges: Optional["types.ChatAdministratorRights"] = None,
+        privileges: Optional["types.ChatPrivileges"] = None,
     ) -> bool:
         """Promote or demote a user in a supergroup or a channel.
 
@@ -44,7 +44,7 @@ class PromoteChatMember:
                 Unique identifier (int) or username (str) of the target user.
                 For a contact that exists in your Telegram address book you can use his phone number (str).
 
-            privileges (:obj:`~pyrogram.types.ChatAdministratorRights`, *optional*):
+            privileges (:obj:`~pyrogram.types.ChatPrivileges`, *optional*):
                 New user privileges.
 
         Returns:
@@ -59,9 +59,9 @@ class PromoteChatMember:
         chat_id = await self.resolve_peer(chat_id)
         user_id = await self.resolve_peer(user_id)
 
-        # See Chat.promote_member for the reason of this (instead of setting types.ChatAdministratorRights() as default arg).
+        # See Chat.promote_member for the reason of this (instead of setting types.ChatPrivileges() as default arg).
         if privileges is None:
-            privileges = types.ChatAdministratorRights()
+            privileges = types.ChatPrivileges()
 
         try:
             raw_chat_member = (await self.invoke(
@@ -85,20 +85,15 @@ class PromoteChatMember:
                     anonymous=privileges.is_anonymous,
                     change_info=privileges.can_change_info,
                     post_messages=privileges.can_post_messages,
-                    post_stories=privileges.can_post_stories,
                     edit_messages=privileges.can_edit_messages,
-                    edit_stories=privileges.can_edit_stories,
                     delete_messages=privileges.can_delete_messages,
-                    delete_stories=privileges.can_delete_stories,
                     ban_users=privileges.can_restrict_members,
                     invite_users=privileges.can_invite_users,
                     pin_messages=privileges.can_pin_messages,
                     add_admins=privileges.can_promote_members,
                     manage_call=privileges.can_manage_video_chats,
-                    manage_topics=privileges.can_manage_topics,
-                    manage_ranks=privileges.can_manage_tags,
-                    manage_welcome_messages=privileges.can_send_welcome_messages,
-                    other=privileges.can_manage_chat
+                    other=privileges.can_manage_chat,
+                    manage_welcome_messages=privileges.can_send_welcome_messages
                 ),
                 rank=rank or ""
             )

@@ -25,6 +25,7 @@ from .chats import Chats
 from .contacts import Contacts
 from .decorators import Decorators
 from .folders import Folders
+from .ephemeral import Ephemeral
 from .invite_links import InviteLinks
 from .messages import Messages
 from .password import Password
@@ -53,6 +54,7 @@ class Methods(
     Messages,
     Decorators,
     Folders,
+    Ephemeral,
     Utilities,
     InviteLinks,
 ):

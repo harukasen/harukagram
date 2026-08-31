@@ -16,12 +16,146 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
-from typing import Optional, Union
+from typing import Union, Optional
 
 import pyrogram
-from pyrogram import enums, raw, types
-
+from pyrogram import raw
+from pyrogram import types
+from pyrogram.enums import ButtonStyle
 from ..object import Object
+
+
+def read_button_type(t: "raw.base.InlineButtonType") -> dict:
+    """The InlineButtonType union as the keyword arguments that describe it.
+
+    InlineKeyboardButton and RichMessageButton are two Bot API types over the
+    one MTProto union, so the mapping lives beside neither of them.
+    """
+
+    if isinstance(t, raw.types.InlineButtonTypeCallback):
+        # Try decode data to keep it as string, but if fails, fallback to bytes so we don't lose any information,
+        # instead of decoding by ignoring/replacing errors.
+        try:
+            data = t.data.decode()
+        except UnicodeDecodeError:
+            data = t.data
+
+        return {"callback_data": data, "requires_password": t.requires_password}
+
+    if isinstance(t, raw.types.InlineButtonTypeCopy):
+        return {"copy_text": types.CopyTextButton(text=t.copy_text)}
+
+    if isinstance(t, raw.types.InlineButtonTypeBuy):
+        return {"pay": True}
+
+    if isinstance(t, raw.types.InlineButtonTypeUrl):
+        return {"url": t.url}
+
+    if isinstance(t, raw.types.InlineButtonTypeUrlAuth):
+        return {"login_url": types.LoginUrl.read(t)}
+
+    if isinstance(t, raw.types.InlineButtonTypeUserProfile):
+        return {"user_id": t.user_id}
+
+    if isinstance(t, raw.types.InlineButtonTypeSwitchInline):
+        if t.peer_types:
+            return {
+                "switch_inline_query_chosen_chat": (
+                    types.SwitchInlineQueryChosenChat._parse(t.query, t.peer_types)
+                )
+            }
+
+        if t.same_peer:
+            return {"switch_inline_query_current_chat": t.query}
+
+        return {"switch_inline_query": t.query}
+
+    if isinstance(t, raw.types.InlineButtonTypeGame):
+        return {"callback_game": types.CallbackGame()}
+
+    if isinstance(t, raw.types.InlineButtonTypeWebView):
+        return {"web_app": types.WebAppInfo(url=t.url)}
+
+    if isinstance(t, raw.types.InlineButtonTypeDisabled):
+        return {"disabled": types.DisabledButton()}
+
+    return {}
+
+
+def write_button_type(
+    *,
+    callback_data: Optional[Union[str, bytes]] = None,
+    copy_text: Optional["types.CopyTextButton"] = None,
+    pay: Optional[bool] = None,
+    requires_password: Optional[bool] = None,
+    url: Optional[str] = None,
+    login_url: Optional["types.LoginUrl"] = None,
+    login_bot: Optional["raw.base.InputUser"] = None,
+    user: Optional["raw.base.InputUser"] = None,
+    switch_inline_query: Optional[str] = None,
+    switch_inline_query_current_chat: Optional[str] = None,
+    switch_inline_query_chosen_chat: Optional["types.SwitchInlineQueryChosenChat"] = None,
+    callback_game: Optional["types.CallbackGame"] = None,
+    web_app: Optional["types.WebAppInfo"] = None,
+    disabled: Optional["types.DisabledButton"] = None
+) -> "raw.base.InlineButtonType":
+    """The peers are passed in already resolved.
+
+    A rich message block writes its buttons from a synchronous ``write()``, and
+    layer 229 made ``inputInlineButtonTypeUrlAuth.bot`` optional so it can leave
+    the bot to the server rather than resolve one.
+    """
+
+    if callback_data is not None:
+        # Telegram only wants bytes, but we are allowed to pass strings too, for convenience.
+        data = bytes(callback_data, "utf-8") if isinstance(callback_data, str) else callback_data
+
+        return raw.types.InlineButtonTypeCallback(
+            data=data, requires_password=requires_password or None
+        )
+
+    if copy_text is not None:
+        return raw.types.InlineButtonTypeCopy(copy_text=copy_text.text)
+
+    if pay:
+        return raw.types.InlineButtonTypeBuy()
+
+    if url is not None:
+        return raw.types.InlineButtonTypeUrl(url=url)
+
+    if login_url is not None:
+        return raw.types.InputInlineButtonTypeUrlAuth(
+            url=login_url.url,
+            request_write_access=login_url.request_write_access,
+            fwd_text=login_url.forward_text,
+            bot=login_bot,
+        )
+
+    if user is not None:
+        return raw.types.InputInlineButtonTypeUserProfile(user_id=user)
+
+    if switch_inline_query_chosen_chat is not None:
+        return raw.types.InlineButtonTypeSwitchInline(
+            query=switch_inline_query_chosen_chat.query or "",
+            peer_types=switch_inline_query_chosen_chat._peer_types()
+        )
+
+    if switch_inline_query is not None:
+        return raw.types.InlineButtonTypeSwitchInline(query=switch_inline_query)
+
+    if switch_inline_query_current_chat is not None:
+        return raw.types.InlineButtonTypeSwitchInline(
+            query=switch_inline_query_current_chat,
+            same_peer=True
+        )
+
+    if callback_game is not None:
+        return raw.types.InlineButtonTypeGame()
+
+    if web_app is not None:
+        return raw.types.InlineButtonTypeWebView(url=web_app.url)
+
+    return raw.types.InlineButtonTypeDisabled()
 
 
 class InlineKeyboardButton(Object):
@@ -33,20 +167,11 @@ class InlineKeyboardButton(Object):
         text (``str``):
             Label text on the button.
 
-        icon_custom_emoji_id (``str``, *optional*):
-            Identifier of the custom emoji that must be shown on the button.
-
-        style (:obj:`~pyrogram.enums.ButtonStyle`, *optional*):
-            Style of the button.
-
-        url (``str``, *optional*):
-            HTTP url to be opened when button is pressed.
-
         callback_data (``str`` | ``bytes``, *optional*):
             Data to be sent in a callback query to the bot when button is pressed, 1-64 bytes.
 
-        requires_password (``bool``, *optional*):
-            A button that asks for the 2-step verification password of the current user and then sends a callback query to a bot Data to be sent to the bot via a callback query.
+        url (``str``, *optional*):
+            HTTP url to be opened when button is pressed.
 
         web_app (:obj:`~pyrogram.types.WebAppInfo`, *optional*):
             Description of the `Web App <https://core.telegram.org/bots/webapps>`_ that will be launched when the user
@@ -56,7 +181,7 @@ class InlineKeyboardButton(Object):
 
         login_url (:obj:`~pyrogram.types.LoginUrl`, *optional*):
              An HTTP URL used to automatically authorize the user. Can be used as a replacement for
-             the `Telegram Login Widget <https://core.telegram.org/widgets/login>`_.
+             the `Telegram Login Widget <https://telegram.org/widgets/login>`_.
 
         user_id (``int``, *optional*):
             User id, for links to the user profile.
@@ -75,284 +200,138 @@ class InlineKeyboardButton(Object):
             quick way for the user to open your bot in inline mode in the same chat – good for selecting something
             from multiple options.
 
-        switch_inline_query_chosen_chat (:obj:`~pyrogram.types.SwitchInlineQueryChosenChat`, *optional*):
-            If set, pressing the button will prompt the user to select one of their chats of the specified type, open that chat and insert
-            the bot's username and the specified inline query in the input field.
-            Not supported for messages sent in channel direct messages chats and on behalf of a business account.
-
-        copy_text (:obj:`~pyrogram.types.CopyTextButton`, *optional*):
-            A button that copies specified text to clipboard.
-            Limited to 256 character.
-
         callback_game (:obj:`~pyrogram.types.CallbackGame`, *optional*):
             Description of the game that will be launched when the user presses the button.
             **NOTE**: This type of button **must** always be the first button in the first row.
 
-        pay (``bool``, *optional*):
-            Pass True, to send a Pay button.
-            Substrings `⭐` and `XTR` in the buttons's text will be replaced with a Telegram Star icon.
-            Available in :meth:`~pyrogram.Client.send_invoice`.
+        switch_inline_query_chosen_chat (:obj:`~pyrogram.types.SwitchInlineQueryChosenChat`, *optional*):
+            If set, pressing the button prompts the user to select one of their chats of the
+            specified type, opens that chat and inserts the bot username and an optional
+            inline query in the input field.
 
-            **NOTE**: This type of button **must** always be the first button in the first row and can only be used in invoice messages.
+        copy_text (:obj:`~pyrogram.types.CopyTextButton`, *optional*):
+            Description of the button that copies the specified text to the clipboard.
+
+        pay (``bool``, *optional*):
+            Pass True to send a Pay button. Substrings "⭐" and "XTR" in the button
+            text will be replaced with a Telegram Star icon.
 
         disabled (:obj:`~pyrogram.types.DisabledButton`, *optional*):
             If set, then the button is disabled and does nothing.
+
+        icon_custom_emoji_id (``str``, *optional*):
+            Custom emoji ID to use as the button icon, shown in place of the colored background
+            on PRIMARY/DANGER/SUCCESS style buttons.
+
+        style (:obj:`~pyrogram.enums.ButtonStyle`, *optional*):
+            Style of the button. Defaults to :attr:`~pyrogram.enums.ButtonStyle.DEFAULT`.
+
+        requires_password (``bool``, *optional*):
+            True, if pressing the button asks for the account's 2-step verification password.
     """
 
     def __init__(
         self,
         text: str,
-        icon_custom_emoji_id: Optional[str] = None,
-        style: "enums.ButtonStyle" = enums.ButtonStyle.DEFAULT,
-        url: Optional[str] = None,
         callback_data: Optional[Union[str, bytes]] = None,
-        requires_password: Optional[bool] = None,
+        url: Optional[str] = None,
         web_app: Optional["types.WebAppInfo"] = None,
         login_url: Optional["types.LoginUrl"] = None,
         user_id: Optional[int] = None,
         switch_inline_query: Optional[str] = None,
         switch_inline_query_current_chat: Optional[str] = None,
+        callback_game: Optional["types.CallbackGame"] = None,
         switch_inline_query_chosen_chat: Optional["types.SwitchInlineQueryChosenChat"] = None,
         copy_text: Optional["types.CopyTextButton"] = None,
-        callback_game: Optional["types.CallbackGame"] = None,
         pay: Optional[bool] = None,
-        disabled: Optional[bool] = None,
+        disabled: Optional["types.DisabledButton"] = None,
+        icon_custom_emoji_id: Optional[str] = None,
+        style: ButtonStyle = ButtonStyle.DEFAULT,
+        requires_password: Optional[bool] = None
     ):
         super().__init__()
 
         self.text = str(text)
-        self.icon_custom_emoji_id = icon_custom_emoji_id
-        self.style = style
-        self.url = url
         self.callback_data = callback_data
         self.requires_password = requires_password
+        self.url = url
         self.web_app = web_app
         self.login_url = login_url
         self.user_id = user_id
         self.switch_inline_query = switch_inline_query
         self.switch_inline_query_current_chat = switch_inline_query_current_chat
+        self.callback_game = callback_game
         self.switch_inline_query_chosen_chat = switch_inline_query_chosen_chat
         self.copy_text = copy_text
-        self.callback_game = callback_game
         self.pay = pay
         self.disabled = disabled
+        self.icon_custom_emoji_id = icon_custom_emoji_id
+        self.style = style
 
     @staticmethod
-    def read(button: "raw.base.KeyboardInlineButton"):
-        button_text = button.text
-        button_type = button.type
-        button_style = enums.ButtonStyle.DEFAULT
+    def _parse_raw_style(style: "raw.base.KeyboardButtonStyle"):
+        if style is None:
+            return ButtonStyle.DEFAULT, None
+        icon = str(style.icon) if style.icon is not None else None
+        if style.bg_primary:
+            return ButtonStyle.PRIMARY, icon
+        if style.bg_danger:
+            return ButtonStyle.DANGER, icon
+        if style.bg_success:
+            return ButtonStyle.SUCCESS, icon
+        return ButtonStyle.DEFAULT, icon
 
-        icon_custom_emoji_id = None
+    @staticmethod
+    def _with_style(b):
+        style, icon = InlineKeyboardButton._parse_raw_style(getattr(b, "style", None))
+        return {"style": style, "icon_custom_emoji_id": icon}
 
-        if button.style:
-            if button.style.bg_primary:
-                button_style = enums.ButtonStyle.PRIMARY
-            elif button.style.bg_danger:
-                button_style = enums.ButtonStyle.DANGER
-            elif button.style.bg_success:
-                button_style = enums.ButtonStyle.SUCCESS
-
-            if button.style.icon:
-                icon_custom_emoji_id = str(button.style.icon)
-
-        if isinstance(button_type, raw.types.InlineButtonTypeBuy):
-            return InlineKeyboardButton(
-                text=button_text,
-                pay=True,
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeCallback):
-            # Try decode data to keep it as string, but if fails, fallback to bytes so we don't lose any information,
-            # instead of decoding by ignoring/replacing errors.
-            try:
-                data = button_type.data.decode()
-            except UnicodeDecodeError:
-                data = button_type.data
-
-            return InlineKeyboardButton(
-                text=button_text,
-                callback_data=data,
-                requires_password=button_type.requires_password,
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeCopy):
-            return InlineKeyboardButton(
-                text=button_text,
-                copy_text=types.CopyTextButton(text=button_type.copy_text),
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeDisabled):
-            return InlineKeyboardButton(
-                text=button_text,
-                disabled=types.DisabledButton(),
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeGame):
-            return InlineKeyboardButton(
-                text=button_text,
-                callback_game=types.CallbackGame(),
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeSwitchInline):
-            if button_type.peer_types:
-                return InlineKeyboardButton(
-                    text=button_text,
-                    switch_inline_query_chosen_chat=types.SwitchInlineQueryChosenChat._parse(button_type),
-                    style=button_style,
-                    icon_custom_emoji_id=icon_custom_emoji_id,
-                )
-
-            if button_type.same_peer:
-                return InlineKeyboardButton(
-                    text=button_text,
-                    switch_inline_query_current_chat=button_type.query,
-                    style=button_style,
-                    icon_custom_emoji_id=icon_custom_emoji_id,
-                )
-
-            return InlineKeyboardButton(
-                text=button_text,
-                switch_inline_query=button_type.query,
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeUrl):
-            return InlineKeyboardButton(
-                text=button_text,
-                url=button_type.url,
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeUrlAuth):
-            return InlineKeyboardButton(
-                text=button_text,
-                login_url=types.LoginUrl.read(button_type),
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeUserProfile):
-            return InlineKeyboardButton(
-                text=button_text,
-                user_id=button_type.user_id,
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-        if isinstance(button_type, raw.types.InlineButtonTypeWebView):
-            return InlineKeyboardButton(
-                text=button_text,
-                web_app=types.WebAppInfo(url=button_type.url),
-                style=button_style,
-                icon_custom_emoji_id=icon_custom_emoji_id,
-            )
-
-    async def write(self, client: "pyrogram.Client") -> "raw.types.KeyboardInlineButton":
-        style = (
-            raw.types.KeyboardButtonStyle(
-                bg_primary=self.style == enums.ButtonStyle.PRIMARY,
-                bg_danger=self.style == enums.ButtonStyle.DANGER,
-                bg_success=self.style == enums.ButtonStyle.SUCCESS,
-                icon=int(self.icon_custom_emoji_id)
-                if self.icon_custom_emoji_id is not None
-                else None,
-            )
-            if self.style != enums.ButtonStyle.DEFAULT or self.icon_custom_emoji_id is not None
-            else None
+    @staticmethod
+    def read(b: "raw.base.KeyboardInlineButton"):
+        return InlineKeyboardButton(
+            text=b.text,
+            **read_button_type(b.type),
+            **InlineKeyboardButton._with_style(b)
         )
 
-        button_type = None
+    def _to_raw_style(self) -> "raw.base.KeyboardButtonStyle":
+        icon = int(self.icon_custom_emoji_id) if self.icon_custom_emoji_id is not None else None
+        if self.style == ButtonStyle.PRIMARY:
+            return raw.types.KeyboardButtonStyle(bg_primary=True, icon=icon)
+        if self.style == ButtonStyle.DANGER:
+            return raw.types.KeyboardButtonStyle(bg_danger=True, icon=icon)
+        if self.style == ButtonStyle.SUCCESS:
+            return raw.types.KeyboardButtonStyle(bg_success=True, icon=icon)
+        if icon is not None:
+            return raw.types.KeyboardButtonStyle(icon=icon)
+        return None
 
-        if self.pay is not None:
-            button_type = raw.types.InlineButtonTypeBuy()
-
-        if self.callback_data is not None:
-            # Telegram only wants bytes, but we are allowed to pass strings too, for convenience.
-            button_type = raw.types.InlineButtonTypeCallback(
-                data=(
-                    bytes(self.callback_data, "utf-8")
-                    if isinstance(self.callback_data, str)
-                    else self.callback_data
-                )
-            )
-
-        if self.copy_text is not None:
-            button_type = raw.types.InlineButtonTypeCopy(
-                copy_text=self.copy_text.text,
-            )
-
-        if self.disabled is not None:
-            button_type = raw.types.InlineButtonTypeDisabled()
-
-        if self.callback_game is not None:
-            button_type = raw.types.InlineButtonTypeGame()
-
-        if self.switch_inline_query is not None:
-            button_type = raw.types.InlineButtonTypeSwitchInline(
-                query=self.switch_inline_query,
-            )
-
-        if self.switch_inline_query_chosen_chat is not None:
-            peer_types = []
-
-            if self.switch_inline_query_chosen_chat.allow_user_chats:
-                peer_types.append(raw.types.InlineQueryPeerTypePM())
-            if self.switch_inline_query_chosen_chat.allow_bot_chats:
-                peer_types.extend((raw.types.InlineQueryPeerTypeBotPM(), raw.types.InlineQueryPeerTypeSameBotPM()))
-            if self.switch_inline_query_chosen_chat.allow_group_chats:
-                peer_types.extend((raw.types.InlineQueryPeerTypeChat(), raw.types.InlineQueryPeerTypeMegagroup()))
-            if self.switch_inline_query_chosen_chat.allow_channel_chats:
-                peer_types.append(raw.types.InlineQueryPeerTypeBroadcast())
-
-            button_type = raw.types.InlineButtonTypeSwitchInline(
-                query=self.switch_inline_query_current_chat,
-                peer_types=peer_types
-            )
-
-        if self.switch_inline_query_current_chat is not None:
-            button_type = raw.types.InlineButtonTypeSwitchInline(
-                query=self.switch_inline_query_current_chat,
-                same_peer=True,
-            )
-
-        if self.url is not None:
-            button_type = raw.types.InlineButtonTypeUrl(
-                url=self.url,
-            )
-
-        if self.login_url is not None:
-            button_type = raw.types.InputInlineButtonTypeUrlAuth(
-                url=self.url,
-                request_write_access=self.request_write_access,
-                fwd_text=self.forward_text,
-                bot=await client.resolve_peer(self.login_url.bot_username or "self"),
-            )
-
-        if self.user_id is not None:
-            button_type = raw.types.InputInlineButtonTypeUserProfile(
-                user_id=await client.resolve_peer(self.user_id),
-            )
-
-        if self.web_app is not None:
-            button_type = raw.types.InlineButtonTypeWebView(
-                url=self.web_app.url,
-            )
-
+    async def write(self, client: "pyrogram.Client"):
         return raw.types.KeyboardInlineButton(
             text=self.text,
-            type=button_type,
-            style=style,
+            type=write_button_type(
+                callback_data=self.callback_data,
+                requires_password=self.requires_password,
+                copy_text=self.copy_text,
+                pay=self.pay,
+                url=self.url,
+                login_url=self.login_url,
+                login_bot=(
+                    await client.resolve_peer(self.login_url.bot_username or "self")
+                    if self.login_url is not None
+                    else None
+                ),
+                user=(
+                    await client.resolve_peer(self.user_id)
+                    if self.user_id is not None
+                    else None
+                ),
+                switch_inline_query=self.switch_inline_query,
+                switch_inline_query_current_chat=self.switch_inline_query_current_chat,
+                switch_inline_query_chosen_chat=self.switch_inline_query_chosen_chat,
+                callback_game=self.callback_game,
+                web_app=self.web_app,
+                disabled=self.disabled
+            ),
+            style=self._to_raw_style()
         )
