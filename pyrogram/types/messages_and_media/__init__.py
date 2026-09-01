@@ -153,9 +153,9 @@ from .input_rich_block_buttons import InputRichBlockButtons
 from ..input_content.input_rich_block import (
     InputRichBlockBlockQuotation,
     InputRichBlockExpandableBlockQuotation,
+    InputRichBlockDocument,
 )
-from .rich_block_document import RichBlockDocument
-from .input_rich_block_document import InputRichBlockDocument
+from .rich_block import RichBlockDocument
 from .rich_text import (
     RichText,
     RichTextAnchor,
