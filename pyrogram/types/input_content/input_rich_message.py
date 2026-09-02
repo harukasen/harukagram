@@ -18,6 +18,7 @@
 
 from typing import List, Optional
 
+import pyrogram
 from pyrogram import raw, types
 
 from .input_media import InputMedia
