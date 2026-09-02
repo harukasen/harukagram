@@ -63,7 +63,7 @@ class InputRichMessage(Object):
         if self.blocks is not None:
             return raw.types.InputRichMessage(
                 rtl=self.is_rtl, noautolink=self.skip_entity_detection,
-                blocks=[block.write(None) for block in self.blocks],
+                blocks=[block.write() for block in self.blocks],
             )
         if self.html:
             input_rich_message = raw.types.InputRichMessageHTML(
