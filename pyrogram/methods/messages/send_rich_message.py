@@ -147,9 +147,9 @@ class SendRichMessage:
             rich_message = rich_text.write()
         else:
             parse_mode = parse_mode or self.parse_mode
-            files = types.InputRichMessage(
+            files = await types.InputRichMessage(
                 html="_", media=media
-            ).write_files() if media else None
+            ).write_files(self, chat_id) if media else None
 
             if parse_mode == enums.ParseMode.MARKDOWN:
                 rich_message = raw.types.InputRichMessageMarkdown(

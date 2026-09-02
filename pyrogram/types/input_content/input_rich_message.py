@@ -20,6 +20,8 @@ from typing import List, Optional
 
 from pyrogram import raw, types
 
+from .input_media import InputMedia
+
 from ..object import Object
 
 
@@ -50,6 +52,7 @@ class InputRichMessage(Object):
         is_rtl: Optional[bool] = None,
         skip_entity_detection: Optional[bool] = None,
         blocks: Optional[List["types.RichBlock"]] = None,
+        media: Optional[List["types.InputRichMessageMedia"]] = None,
     ):
         super().__init__()
 
@@ -58,6 +61,20 @@ class InputRichMessage(Object):
         self.is_rtl = is_rtl
         self.skip_entity_detection = skip_entity_detection
         self.blocks = blocks
+        self.media = media
+
+    async def write_files(
+        self,
+        client: "pyrogram.Client",
+        chat_id=None,
+    ):
+        if not self.media:
+            return None
+
+        return [
+            await item.write(client=client, chat_id=chat_id)
+            for item in self.media
+        ]
 
     def write(self) -> "raw.base.InputRichMessage":
         if self.blocks is not None:
@@ -81,3 +98,25 @@ class InputRichMessage(Object):
             raise ValueError("You must provide either markdown or html in the rich message")
 
         return input_rich_message
+
+
+class InputRichMessageMedia(Object):
+    """Describes media embedded in an outgoing rich message.
+
+    ``id`` must match the identifier used in a ``tg://photo?id=...`` or
+    ``tg://video?id=...`` reference in the rich-message text.
+    """
+
+    def __init__(self, id: str, media: "InputMedia"):
+        super().__init__()
+        self.id = id
+        self.media = media
+
+    async def write(self, client: "pyrogram.Client", chat_id=None):
+        if not isinstance(self.media, InputMedia):
+            raise TypeError("media must be an InputMedia instance")
+
+        return raw.types.InputRichMessageMedia(
+            id=self.id,
+            media=await self.media.write(client=client, chat_id=chat_id),
+        )

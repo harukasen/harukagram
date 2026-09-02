@@ -63,7 +63,7 @@ from .input_privacy_rule_disallow_bots import InputPrivacyRuleDisallowBots
 from .input_privacy_rule_disallow_chats import InputPrivacyRuleDisallowChats
 from .input_privacy_rule_disallow_contacts import InputPrivacyRuleDisallowContacts
 from .input_privacy_rule_disallow_users import InputPrivacyRuleDisallowUsers
-from .input_rich_message import InputRichMessage
+from .input_rich_message import InputRichMessage, InputRichMessageMedia
 from .input_rich_block import *
 from .input_rich_message_content import InputRichMessageContent
 from .input_text_message_content import InputTextMessageContent
@@ -116,6 +116,7 @@ __all__ = [
     "InputPrivacyRuleDisallowContacts",
     "InputPrivacyRuleDisallowUsers",
     "InputRichMessage",
+    "InputRichMessageMedia",
     "InputRichBlock",
     "InputRichBlockBlockQuotation",
     "InputRichBlockExpandableBlockQuotation",
