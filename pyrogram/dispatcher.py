@@ -499,7 +499,7 @@ class Dispatcher:
                 self.groups = OrderedDict(sorted(self.groups.items()))
             self.groups[group].append(handler)
         else:
-            utils.run_in_background(fn(), loop)
+            loop.create_task(fn())
 
     def remove_handler(self, handler: Handler, group: int):
         async def fn():
@@ -522,7 +522,7 @@ class Dispatcher:
                 if not self.groups[group]:
                     del self.groups[group]
         else:
-            utils.run_in_background(fn(), loop)
+            loop.create_task(fn())
 
     def park(self, lock=None) -> bool:
         """Register that a handler worker is about to block on a listener.

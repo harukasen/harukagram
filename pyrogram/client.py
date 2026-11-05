@@ -473,17 +473,21 @@ class Client(Methods):
     async def updates_watchdog(self):
         while True:
             try:
-                await asyncio.wait_for(self.updates_watchdog_event.wait(), self.UPDATES_WATCHDOG_INTERVAL)
-            except asyncio.TimeoutError:
-                pass
-            else:
-                break
+                try:
+                    await asyncio.wait_for(self.updates_watchdog_event.wait(), self.UPDATES_WATCHDOG_INTERVAL)
+                except asyncio.TimeoutError:
+                    pass
+                else:
+                    break
 
-            if datetime.now() - self.last_update_time > timedelta(seconds=self.UPDATES_WATCHDOG_INTERVAL):
-                await self.invoke(raw.functions.updates.GetState())
+                if datetime.now() - self.last_update_time > timedelta(seconds=self.UPDATES_WATCHDOG_INTERVAL):
+                    await self.invoke(raw.functions.updates.GetState())
 
-                if not self.skip_updates:
-                    await self.recover_gaps()
+                    if not self.skip_updates:
+                        await self.recover_gaps()
+            except Exception as e:
+                log.warning("updates_watchdog exception: %s", e)
+                await asyncio.sleep(5)
 
     async def authorize(self) -> User:
         if self.bot_token:
@@ -890,7 +894,7 @@ class Client(Methods):
                                 users.update({u.id: u for u in diff.users})
                                 chats.update({c.id: c for c in diff.chats})
 
-                self.dispatcher.updates_queue.put_nowait((update, users, chats))
+                await self.dispatcher.enqueue_update(update, users, chats)
 
             await self.storage.set_update_state(
                 UpdateState(0, None, None, updates.date, updates.seq)
@@ -912,7 +916,7 @@ class Client(Methods):
             chats = {c.id: c for c in diff.chats}
 
             for message in diff.new_messages:
-                self.dispatcher.updates_queue.put_nowait((
+                await self.dispatcher.enqueue_update(
                     raw.types.UpdateNewMessage(
                         message=message,
                         pts=updates.pts,
@@ -920,12 +924,12 @@ class Client(Methods):
                     ),
                     users,
                     chats
-                ))
+                )
 
             for update in diff.other_updates:
-                self.dispatcher.updates_queue.put_nowait((update, users, chats))
+                await self.dispatcher.enqueue_update(update, users, chats)
         elif isinstance(updates, raw.types.UpdateShort):
-            self.dispatcher.updates_queue.put_nowait((updates.update, {}, {}))
+            await self.dispatcher.enqueue_update(updates.update, {}, {})
         elif isinstance(updates, raw.types.UpdatesTooLong):
             log.info(updates)
 

@@ -194,7 +194,6 @@ class SendWebPage:
             reply_parameters=reply_parameters,
             quote_text=quote_text,
             quote_entities=quote_entities,
-            quote_offset=quote_offset,
             schedule_date=schedule_date,
             repeat_period=repeat_period,
             protect_content=protect_content,
@@ -204,5 +203,4 @@ class SendWebPage:
             reply_markup=reply_markup,
             reply_to_message_id=reply_to_message_id,
             reply_to_chat_id=reply_to_chat_id,
-            reply_to_story_id=reply_to_story_id,
         )

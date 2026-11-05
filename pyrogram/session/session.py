@@ -367,7 +367,7 @@ class Session:
                     log.info("Restarting session due to - %s - %s", e.__class__.__name__, e)
                     self.client.loop.create_task(self.restart())
 
-                return
+                continue
             else:
                 bisect.insort(self.stored_msg_ids, msg.msg_id)
 
@@ -577,7 +577,7 @@ class Session:
                 await asyncio.sleep(amount)
             except (OSError, InternalServerError, ServiceUnavailable) as e:
                 log.warning(
-                    '[%s] Retrying "%s" due to: %s', attempt, query_name, str(e) or repr(e)
+                    '[%s] Retrying "%s" due to: %s', self.client.name, query_name, str(e) or repr(e)
                 )
 
                 await asyncio.sleep(retry_delay)

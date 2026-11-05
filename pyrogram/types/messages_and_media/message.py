@@ -3374,7 +3374,6 @@ class Message(Object, Update):
 
             reply_to_message_id=reply_to_message_id,
             quote_text=quote_text,
-            parse_mode=parse_mode,
             quote_entities=quote_entities,
         )
 
@@ -6868,7 +6867,6 @@ class Message(Object, Update):
 
             reply_to_message_id=reply_to_message_id,
             quote_text=quote_text,
-            parse_mode=parse_mode,
             quote_entities=quote_entities,
         )
 
@@ -9168,7 +9166,7 @@ class Message(Object, Update):
 
         return await self._client.send_rich_message(
             chat_id=self.chat.id,
-            rich_message=rich_message,
+            rich_text=rich_message,
             direct_messages_topic_id=direct_messages_topic_id or self.direct_messages_topic_id,
             disable_notification=disable_notification,
             message_thread_id=self.message_thread_id,
@@ -9247,7 +9245,7 @@ class Message(Object, Update):
         """
         return await self._client.send_rich_message(
             chat_id=self.chat.id,
-            rich_message=rich_message,
+            rich_text=rich_message,
             direct_messages_topic_id=direct_messages_topic_id or self.direct_messages_topic_id,
             disable_notification=disable_notification,
             message_thread_id=self.message_thread_id,
@@ -9303,8 +9301,8 @@ class Message(Object, Update):
     async def delete_ephemeral(self):
         """Delete this ephemeral message."""
         return await self._client.delete_ephemeral_message(
-            chat_id=self.chat.id, receiver_id=self._ephemeral_target(),
-            message_id=self.ephemeral_message_id
+            chat_id=self.chat.id, receiver_user_id=self._ephemeral_target(),
+            ephemeral_message_id=self.ephemeral_message_id
         )
 
     async def reply_ephemeral_text(self, text, receiver_id=None, **kwargs):

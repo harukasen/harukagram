@@ -330,7 +330,7 @@ class SendMessage:
                 outgoing=r.out,
                 reply_markup=reply_markup,
                 entities=[
-                    types.MessageEntity._parse(None, entity, {})
+                    await types.MessageEntity._parse(None, entity, {})
                     for entity in entities
                 ] if not rich_text and entities else None,
                 client=self
