@@ -374,6 +374,7 @@ class Client(Methods):
         self.connection_factory = connection_factory
         self.protocol_factory = protocol_factory
 
+        self.rate_limiter = None
         self.executor = ThreadPoolExecutor(self.workers, thread_name_prefix="Handler")
 
         self.storage: Storage
