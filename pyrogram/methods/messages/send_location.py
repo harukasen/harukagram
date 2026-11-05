@@ -65,6 +65,8 @@ class SendLocation:
             "types.ForceReply"
         ]] = None,
         ephemeral_message_parameters: Optional["types.EphemeralMessageParameters"] = None,
+        receiver_user_id: Optional[Union[int, str]] = None,
+        callback_query_id: Optional[str] = None,
     ) -> "types.Message":
         """Send points on the map.
 
@@ -188,6 +190,12 @@ class SendLocation:
 
                 app.send_location("me", latitude, longitude)
         """
+
+        if ephemeral_message_parameters is None and receiver_user_id is not None:
+            ephemeral_message_parameters = types.EphemeralMessageParameters(
+                receiver_user_id=receiver_user_id,
+                callback_query_id=callback_query_id,
+            )
 
         if reply_parameters is None:
             if reply_to_message_id is not None:

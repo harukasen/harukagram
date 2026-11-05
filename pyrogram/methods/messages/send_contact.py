@@ -63,6 +63,8 @@ class SendContact:
             "types.ForceReply"
         ]] = None,
         ephemeral_message_parameters: Optional["types.EphemeralMessageParameters"] = None,
+        receiver_user_id: Optional[Union[int, str]] = None,
+        callback_query_id: Optional[str] = None,
     ) -> "types.Message":
         """Send phone contacts.
 
@@ -179,6 +181,12 @@ class SendContact:
 
                 await app.send_contact("me", "+1-123-456-7890", "Name")
         """
+        if ephemeral_message_parameters is None and receiver_user_id is not None:
+            ephemeral_message_parameters = types.EphemeralMessageParameters(
+                receiver_user_id=receiver_user_id,
+                callback_query_id=callback_query_id,
+            )
+
         if reply_parameters is None:
             if reply_to_message_id is not None:
                 reply_parameters = types.ReplyParameters(

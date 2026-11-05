@@ -70,6 +70,8 @@ class SendSticker:
         progress: Optional[Callable] = None,
         progress_args: tuple = (),
         ephemeral_message_parameters: Optional["types.EphemeralMessageParameters"] = None,
+        receiver_user_id: Optional[Union[int, str]] = None,
+        callback_query_id: Optional[str] = None,
         **kwargs
     ) -> Optional["types.Message"]:
         """Send static .webp or animated .tgs stickers.
@@ -220,6 +222,12 @@ class SendSticker:
                 # Send sticker using file_id
                 await app.send_sticker("me", file_id)
         """
+
+        if ephemeral_message_parameters is None and receiver_user_id is not None:
+            ephemeral_message_parameters = types.EphemeralMessageParameters(
+                receiver_user_id=receiver_user_id,
+                callback_query_id=callback_query_id,
+            )
 
         if kwargs:
             raise TypeError(f"Got unexpected keyword argument(s): {set(kwargs)}")

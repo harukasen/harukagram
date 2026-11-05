@@ -49,6 +49,8 @@ class SendMessage:
         send_as: Optional[Union[int, str]] = None,
         quick_reply_shortcut: Optional[int] = None,
         ephemeral_message_parameters: Optional["types.EphemeralMessageParameters"] = None,
+        receiver_user_id: Optional[Union[int, str]] = None,
+        callback_query_id: Optional[str] = None,
     ) -> "types.Message":
         """Send text messages.
 
@@ -179,6 +181,12 @@ class SendMessage:
                 # Send a message with a link preview
                 await app.send_message("me", "Check this out: https://example.com")
         """
+        if ephemeral_message_parameters is None and receiver_user_id is not None:
+            ephemeral_message_parameters = types.EphemeralMessageParameters(
+                receiver_user_id=receiver_user_id,
+                callback_query_id=callback_query_id,
+            )
+
         if reply_parameters is None:
             if reply_to_message_id is not None:
                 reply_parameters = types.ReplyParameters(
