@@ -27,15 +27,19 @@ from .decorators import Decorators
 from .folders import Folders
 from .ephemeral import Ephemeral
 from .invite_links import InviteLinks
+from .listeners import Listeners
 from .messages import Messages
 from .messages.get_rich_message import GetRichMessage
+from .newsfeed import Newsfeed
 from .password import Password
 from .payments import Payments
 from .phone import Phone
 from .premium import Premium
+from .stickers import Stickers
 from .users import Users
 from .stories import Stories
 from .utilities import Utilities
+from .wallet import Wallet
 
 
 class Methods(
@@ -49,7 +53,9 @@ class Methods(
     Payments,
     Phone,
     Premium,
+    Stickers,
     Chats,
+    Listeners,
     Users,
     Stories,
     Messages,
@@ -59,5 +65,7 @@ class Methods(
     Ephemeral,
     Utilities,
     InviteLinks,
+    Newsfeed,
+    Wallet,
 ):
     pass

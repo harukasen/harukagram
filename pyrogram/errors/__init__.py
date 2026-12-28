@@ -27,7 +27,7 @@ class BadMsgNotification(Exception):
         16: "The msg_id is too low, the client time has to be synchronized.",
         17: "The msg_id is too high, the client time has to be synchronized.",
         18: "Incorrect two lower order of the msg_id bits, the server expects the client message "
-            "msg_id to be divisible by 4.",
+        "msg_id to be divisible by 4.",
         19: "The container msg_id is the same as the msg_id of a previously received message.",
         20: "The message is too old, it cannot be verified by the server.",
         32: "The msg_seqno is too low.",
@@ -35,7 +35,7 @@ class BadMsgNotification(Exception):
         34: "An even msg_seqno was expected, but an odd one was received.",
         35: "An odd msg_seqno was expected, but an even one was received.",
         48: "Incorrect server salt.",
-        64: "Invalid container."
+        64: "Invalid container.",
     }
 
     def __init__(self, code):
@@ -57,11 +57,68 @@ class SecurityCheckMismatch(SecurityError):
     """Raised when a security check mismatch occurs."""
 
     def __init__(self, msg: Optional[str] = None):
-        super().__init__("A security check mismatch has occurred." if msg is None else msg)
+        super().__init__(
+            "A security check mismatch has occurred." if msg is None else msg
+        )
+
+
+class ReplayedMsgId(SecurityCheckMismatch):
+    """Raised when a msg_id was already seen or has fallen out of the replay window."""
 
 
 class CDNFileHashMismatch(SecurityError):
     """Raised when a CDN file hash mismatch occurs."""
 
     def __init__(self, msg: Optional[str] = None):
-        super().__init__("A CDN file hash mismatch has occurred." if msg is None else msg)
+        super().__init__(
+            "A CDN file hash mismatch has occurred." if msg is None else msg
+        )
+
+
+class IncompleteDownload(Exception):
+    """Raised when a download ends with fewer bytes than the file's known size.
+
+    Nothing is saved: a partial file on disk is removed.
+
+    Parameters:
+        expected (``int``):
+            The file size the download was expected to reach, in bytes.
+
+        received (``int``):
+            The number of bytes actually received.
+    """
+
+    def __init__(self, expected: int, received: int):
+        self.expected = expected
+        self.received = received
+        super().__init__(f"Download ended after {received} of {expected} bytes")
+
+
+class ListenerError(Exception):
+    """Base class for listener errors."""
+
+
+class ListenerTimeout(ListenerError):
+    """Raised when a listener expires before a matching update arrives."""
+
+    def __init__(self, timeout: float):
+        self.timeout = timeout
+        super().__init__(f"Listener timed out after {timeout}s")
+
+
+class ListenerStopped(ListenerError):
+    """Raised when a listener is stopped before a matching update arrives."""
+
+    def __init__(self, msg: Optional[str] = None):
+        super().__init__("Listener stopped" if msg is None else msg)
+
+
+class ListenerLimitReached(ListenerError):
+    """Raised when no listener slot is available."""
+
+    def __init__(self, limit: int):
+        self.limit = limit
+        super().__init__(
+            f"Cannot register more than {limit} concurrent listeners. "
+            "Raise HARUKAGRAM_MAX_LISTENERS or stop unused listeners."
+        )

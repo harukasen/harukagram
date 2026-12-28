@@ -42,8 +42,11 @@ from .poll_handler import PollHandler
 from .pre_checkout_query_handler import PreCheckoutQueryHandler
 from .purchased_paid_media_handler import PurchasedPaidMediaHandler
 from .raw_update_handler import RawUpdateHandler
+from .shared_widget_query_handler import SharedWidgetQueryHandler
 from .shipping_query_handler import ShippingQueryHandler
 from .start_handler import StartHandler
 from .stop_handler import StopHandler
 from .story_handler import StoryHandler
+from .ton_wallet_state_handler import TonWalletStateHandler
 from .user_status_handler import UserStatusHandler
+from .widget_query_handler import WidgetQueryHandler

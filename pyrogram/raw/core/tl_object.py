@@ -16,23 +16,96 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
+import importlib
 from io import BytesIO
 from json import dumps
-from typing import cast, List, Any, Union, Dict, TypeVar, Generic
+from struct import Struct
+from typing import List, Any, Union, Dict
 
-from ..all import objects
+from ..all import objects as _paths
 
-ReturnType = TypeVar("ReturnType")
+_constructor = Struct("<I").unpack
 
 
-class TLObject(Generic[ReturnType]):
+class _Objects(dict):
+    """Constructor id to class, resolved the first time that id arrives.
+
+    ``all.objects`` maps every id in the schema to a dotted path. Walking it at
+    import time to build a table of classes pulled in every one of the several
+    thousand one-class modules the schema generates, for a session that reads a
+    few dozen entries out of it.
+
+    ``__missing__`` raises ``KeyError`` for an id the schema does not know, which
+    is what ``read`` already handles.
+    """
+
+    def __missing__(self, key: int) -> Any:
+        path = _paths[key]
+
+        # a class rather than a path means someone put one in all.objects, which
+        # was a live dict of classes before this became lazy
+        if isinstance(path, str):
+            module_path, class_name = path.rsplit(".", 1)
+            value = getattr(importlib.import_module(module_path), class_name)
+        else:
+            value = path
+
+        self[key] = value
+
+        return value
+
+    def __contains__(self, key: object) -> bool:
+        return key in _paths
+
+    def __iter__(self):
+        return iter(_paths)
+
+    def __len__(self) -> int:
+        return len(_paths)
+
+    def keys(self):
+        return _paths.keys()
+
+    def get(self, key, default=None):
+        return self[key] if key in _paths else default
+
+
+objects = _Objects()
+
+_legacy_objects: Dict[int, str] = {
+    0xF2355507: "pyrogram.raw.types.ChannelFull",
+    0xC9D31138: "pyrogram.raw.types.ChatFull",
+    0x31774388: "pyrogram.raw.types.User",
+}
+
+
+class TLObject:
     __slots__: List[str] = []
 
     QUALNAME = "Base"
 
+    def __class_getitem__(cls, item):
+        return cls
+
     @classmethod
     def read(cls, b: BytesIO, *args: Any) -> Any:
-        return cast(TLObject, objects[int.from_bytes(b.read(4), "little")]).read(b, *args)
+        constructor_id = _constructor(b.read(4))[0]
+
+        try:
+            obj_class = objects[constructor_id]
+        except KeyError as e:
+            path = _legacy_objects.get(constructor_id)
+
+            if path is None:
+                raise KeyError(constructor_id) from e
+
+            module_path, class_name = path.rsplit(".", 1)
+            obj_class = getattr(importlib.import_module(module_path), class_name)
+
+        if args:
+            return obj_class.read(b, *args)
+
+        return obj_class.read(b)
 
     def write(self, *args: Any) -> bytes:
         pass
@@ -42,30 +115,13 @@ class TLObject(Generic[ReturnType]):
         if isinstance(obj, bytes):
             return repr(obj)
 
-        attributes_to_mask = {
-            "code",
-            "phone",
-            "token",
-            "autologin_token",
-            "logout_tokens"
-        }
-
-        filtered_attributes = {}
-
-        for attr in obj.__slots__:
-            value = getattr(obj, attr)
-
-            if value is None:
-                continue
-
-            if attr in attributes_to_mask:
-                filtered_attributes[attr] = "*" * 9
-            else:
-                filtered_attributes[attr] = value
-
         return {
             "_": obj.QUALNAME,
-            **filtered_attributes
+            **{
+                attr: getattr(obj, attr)
+                for attr in obj.__slots__
+                if getattr(obj, attr) is not None
+            },
         }
 
     def __str__(self) -> str:
@@ -81,7 +137,7 @@ class TLObject(Generic[ReturnType]):
                 f"{attr}={repr(getattr(self, attr))}"
                 for attr in self.__slots__
                 if getattr(self, attr) is not None
-            )
+            ),
         )
 
     def __eq__(self, other: Any) -> bool:
@@ -94,8 +150,11 @@ class TLObject(Generic[ReturnType]):
 
         return True
 
+    def __bool__(self) -> bool:
+        return True
+
     def __len__(self) -> int:
         return len(self.write())
 
-    def __call__(self, *args: Any, **kwargs: Any) -> ReturnType:
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
         pass

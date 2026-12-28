@@ -27,10 +27,74 @@ from .business_recipients import BusinessRecipients
 from .business_weekly_open import BusinessWeeklyOpen
 from .business_working_hours import BusinessWorkingHours
 from .chat import Chat
+from .area_position import AreaPosition
 from .chat_admin_with_invite_links import ChatAdminWithInviteLinks
-from .chat_administrator_rights import ChatAdministratorRights, ChatPrivileges
+from .chat_administrator_rights import ChatAdministratorRights
+from .chat_color import ChatColor
 from .chat_event import ChatEvent
+from .chat_event_action import (
+    ChatEventAction,
+    ChatEventActionMessageEdited,
+    ChatEventActionMessageDeleted,
+    ChatEventActionMessageSent,
+    ChatEventActionMessagePinned,
+    ChatEventActionMessageUnpinned,
+    ChatEventActionPollStopped,
+    ChatEventActionMemberJoined,
+    ChatEventActionMemberJoinedByInviteLink,
+    ChatEventActionMemberJoinedByRequest,
+    ChatEventActionMemberInvited,
+    ChatEventActionMemberLeft,
+    ChatEventActionMemberPromoted,
+    ChatEventActionMemberRestricted,
+    ChatEventActionMemberTagChanged,
+    ChatEventActionMemberSubscriptionExtended,
+    ChatEventActionAvailableReactionsChanged,
+    ChatEventActionBackgroundChanged,
+    ChatEventActionDescriptionChanged,
+    ChatEventActionEmojiStatusChanged,
+    ChatEventActionLinkedChatChanged,
+    ChatEventActionLocationChanged,
+    ChatEventActionMessageAutoDeleteTimeChanged,
+    ChatEventActionPermissionsChanged,
+    ChatEventActionPhotoChanged,
+    ChatEventActionSlowModeDelayChanged,
+    ChatEventActionStickerSetChanged,
+    ChatEventActionCustomEmojiStickerSetChanged,
+    ChatEventActionTitleChanged,
+    ChatEventActionUsernameChanged,
+    ChatEventActionActiveUsernamesChanged,
+    ChatEventActionAccentColorChanged,
+    ChatEventActionProfileAccentColorChanged,
+    ChatEventActionHasProtectedContentToggled,
+    ChatEventActionInvitesToggled,
+    ChatEventActionIsAllHistoryAvailableToggled,
+    ChatEventActionHasAggressiveAntiSpamEnabledToggled,
+    ChatEventActionSignMessagesToggled,
+    ChatEventActionShowMessageSenderToggled,
+    ChatEventActionAutomaticTranslationToggled,
+    ChatEventActionInviteLinkEdited,
+    ChatEventActionInviteLinkRevoked,
+    ChatEventActionInviteLinkDeleted,
+    ChatEventActionVideoChatCreated,
+    ChatEventActionVideoChatEnded,
+    ChatEventActionVideoChatMuteNewParticipantsToggled,
+    ChatEventActionVideoChatParticipantIsMutedToggled,
+    ChatEventActionVideoChatParticipantVolumeLevelChanged,
+    ChatEventActionIsForumToggled,
+    ChatEventActionForumTopicCreated,
+    ChatEventActionForumTopicEdited,
+    ChatEventActionForumTopicToggleIsClosed,
+    ChatEventActionForumTopicToggleIsHidden,
+    ChatEventActionForumTopicDeleted,
+    ChatEventActionForumTopicPinned,
+)
 from .chat_event_filter import ChatEventFilter
+from .chat_event_log_filters import ChatEventLogFilters
+from .chat_full_info import ChatFullInfo
+from .chat_location import ChatLocation
+from .chat_preview import ChatPreview
+from .chat_privileges import ChatPrivileges
 from .chat_folder_invite_link_info import ChatFolderInviteLinkInfo
 from .chat_invite_link import ChatInviteLink
 from .chat_join_request import ChatJoinRequest
@@ -50,7 +114,9 @@ from .chat_photo_sticker import ChatPhotoSticker
 from .chat_reactions import ChatReactions
 from .chat_settings import ChatSettings
 from .community import Community
+from .community_chat_added import CommunityChatAdded
 from .community_chat_joined import CommunityChatJoined
+from .community_chat_removed import CommunityChatRemoved
 from .community_administrator_rights import CommunityAdministratorRights
 from .community_member_status import (
     CommunityMemberStatus,
@@ -69,13 +135,26 @@ from .folder_invite_link import FolderInviteLink
 from .found_contacts import FoundContacts
 from .global_privacy_settings import GlobalPrivacySettings
 from .group_call_member import GroupCallMember
+from .invite_link_importer import InviteLinkImporter
 from .history_cleared import HistoryCleared
+from .no_paid_messages_token import NoPaidMessagesToken
 from .phone_call_ended import PhoneCallEnded
 from .phone_call_started import PhoneCallStarted
 from .privacy_rule import PrivacyRule
 from .restriction import Restriction
+from .share_theme import ShareTheme
+from .share_theme_backdrop import ShareThemeBackdrop
 from .stories_stealth_mode import StoriesStealthMode
+from .ton_nft import TonNft
+from .ton_nft_attribute import TonNftAttribute
+from .ton_wallet_card import TonWalletCard
+from .ton_wallet_card_sticker import TonWalletCardSticker
+from .ton_wallet_ownership_proof import TonWalletOwnershipProof
+from .ton_wallet_ownership_proof_challenge import TonWalletOwnershipProofChallenge
+from .ton_wallet_staking import TonWalletStakingInfo, TonWalletStakingTransaction
+from .ton_wallet_state import TonWalletState
 from .user import User
+from .user_ton_wallet_address import UserTonWalletAddress
 from .user_rating import UserRating
 from .username import Username
 from .verification_status import VerificationStatus
@@ -149,4 +228,81 @@ __all__ = [
     "VideoChatMembersInvited",
     "VideoChatScheduled",
     "VideoChatStarted",
+    "AreaPosition",
+    "ChatColor",
+    "ChatEventAction",
+    "ChatEventActionMessageEdited",
+    "ChatEventActionMessageDeleted",
+    "ChatEventActionMessageSent",
+    "ChatEventActionMessagePinned",
+    "ChatEventActionMessageUnpinned",
+    "ChatEventActionPollStopped",
+    "ChatEventActionMemberJoined",
+    "ChatEventActionMemberJoinedByInviteLink",
+    "ChatEventActionMemberJoinedByRequest",
+    "ChatEventActionMemberInvited",
+    "ChatEventActionMemberLeft",
+    "ChatEventActionMemberPromoted",
+    "ChatEventActionMemberRestricted",
+    "ChatEventActionMemberTagChanged",
+    "ChatEventActionMemberSubscriptionExtended",
+    "ChatEventActionAvailableReactionsChanged",
+    "ChatEventActionBackgroundChanged",
+    "ChatEventActionDescriptionChanged",
+    "ChatEventActionEmojiStatusChanged",
+    "ChatEventActionLinkedChatChanged",
+    "ChatEventActionLocationChanged",
+    "ChatEventActionMessageAutoDeleteTimeChanged",
+    "ChatEventActionPermissionsChanged",
+    "ChatEventActionPhotoChanged",
+    "ChatEventActionSlowModeDelayChanged",
+    "ChatEventActionStickerSetChanged",
+    "ChatEventActionCustomEmojiStickerSetChanged",
+    "ChatEventActionTitleChanged",
+    "ChatEventActionUsernameChanged",
+    "ChatEventActionActiveUsernamesChanged",
+    "ChatEventActionAccentColorChanged",
+    "ChatEventActionProfileAccentColorChanged",
+    "ChatEventActionHasProtectedContentToggled",
+    "ChatEventActionInvitesToggled",
+    "ChatEventActionIsAllHistoryAvailableToggled",
+    "ChatEventActionHasAggressiveAntiSpamEnabledToggled",
+    "ChatEventActionSignMessagesToggled",
+    "ChatEventActionShowMessageSenderToggled",
+    "ChatEventActionAutomaticTranslationToggled",
+    "ChatEventActionInviteLinkEdited",
+    "ChatEventActionInviteLinkRevoked",
+    "ChatEventActionInviteLinkDeleted",
+    "ChatEventActionVideoChatCreated",
+    "ChatEventActionVideoChatEnded",
+    "ChatEventActionVideoChatMuteNewParticipantsToggled",
+    "ChatEventActionVideoChatParticipantIsMutedToggled",
+    "ChatEventActionVideoChatParticipantVolumeLevelChanged",
+    "ChatEventActionIsForumToggled",
+    "ChatEventActionForumTopicCreated",
+    "ChatEventActionForumTopicEdited",
+    "ChatEventActionForumTopicToggleIsClosed",
+    "ChatEventActionForumTopicToggleIsHidden",
+    "ChatEventActionForumTopicDeleted",
+    "ChatEventActionForumTopicPinned",
+    "ChatEventLogFilters",
+    "ChatFullInfo",
+    "ChatLocation",
+    "ChatPreview",
+    "CommunityChatAdded",
+    "CommunityChatRemoved",
+    "InviteLinkImporter",
+    "NoPaidMessagesToken",
+    "ShareTheme",
+    "ShareThemeBackdrop",
+    "TonNft",
+    "TonNftAttribute",
+    "TonWalletCard",
+    "TonWalletCardSticker",
+    "TonWalletOwnershipProof",
+    "TonWalletOwnershipProofChallenge",
+    "TonWalletStakingInfo",
+    "TonWalletStakingTransaction",
+    "TonWalletState",
+    "UserTonWalletAddress",
 ]

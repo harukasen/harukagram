@@ -26,9 +26,11 @@ from .get_password_hint import GetPasswordHint
 from .initialize import Initialize
 from .log_out import LogOut
 from .recover_password import RecoverPassword
+from .resend_code import ResendCode
 from .resend_phone_number_code import ResendPhoneNumberCode
 from .reset_session import ResetSession
 from .reset_sessions import ResetSessions
+from .send_code import SendCode
 from .send_phone_number_code import SendPhoneNumberCode
 from .send_recovery_code import SendRecoveryCode
 from .sign_in import SignIn
@@ -48,14 +50,16 @@ class Auth(
     Initialize,
     LogOut,
     RecoverPassword,
+    ResendCode,
     ResendPhoneNumberCode,
     ResetSession,
     ResetSessions,
+    SendCode,
     SendPhoneNumberCode,
     SendRecoveryCode,
     SignIn,
     SignInBot,
     SignUp,
-    Terminate
+    Terminate,
 ):
     pass

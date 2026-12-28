@@ -20,6 +20,7 @@ from .add_chat_members import AddChatMembers
 from .archive_chats import ArchiveChats
 from .ban_chat_member import BanChatMember
 from .close_forum_topic import CloseForumTopic
+from .close_general_forum_topic import CloseGeneralForumTopic
 from .create_channel import CreateChannel
 from .create_folder import CreateFolder
 from .create_folder_invite_link import CreateFolderInviteLink
@@ -36,6 +37,7 @@ from .delete_message_reaction import DeleteMessageReaction
 from .delete_supergroup import DeleteSupergroup
 from .delete_user_history import DeleteUserHistory
 from .edit_folder import EditFolder
+from .edit_general_forum_topic import EditGeneralForumTopic
 from .edit_forum_topic import EditForumTopic
 from .get_chat import GetChat
 from .get_chat_event_log import GetChatEventLog
@@ -53,6 +55,7 @@ from .get_folder_invite_links import GetFolderInviteLinks
 from .get_folders import GetFolders
 from .get_forum_topics import GetForumTopics
 from .get_forum_topics_by_id import GetForumTopicsByID
+from .get_nearby_chats import GetNearbyChats
 from .get_personal_channels import GetPersonalChannels
 from .get_send_as_chats import GetSendAsChats
 from .get_similar_channels import GetSimilarChannels
@@ -64,13 +67,18 @@ from .leave_chat import LeaveChat
 from .leave_folder import LeaveFolder
 from .mark_chat_unread import MarkChatUnread
 from .pin_chat_message import PinChatMessage
+from .hide_general_forum_topic import HideGeneralForumTopic
 from .pin_forum_topic import PinForumTopic
 from .process_chat_has_protected_content_disable_request import (
     ProcessChatHasProtectedContentDisableRequest,
 )
 from .promote_chat_member import PromoteChatMember
+from .reopen_forum_topic import ReopenForumTopic
+from .reopen_general_forum_topic import ReopenGeneralForumTopic
+from .reorder_active_usernames import ReorderActiveUsernames
 from .reorder_folders import ReorderFolders
 from .restrict_chat_member import RestrictChatMember
+from .restrict_sponsored_messages import RestrictSponsoredMessages
 from .set_administrator_title import SetAdministratorTitle
 from .set_chat_accent_color import SetChatAccentColor
 from .set_chat_description import SetChatDescription
@@ -88,15 +96,27 @@ from .set_main_profile_tab import SetMainProfileTab
 from .set_send_as_chat import SetSendAsChat
 from .set_slow_mode import SetSlowMode
 from .set_upgraded_gift_colors import SetUpgradedGiftColors
+from .toggle_anti_spam import ToggleAntiSpam
+from .toggle_auto_translation import ToggleAutoTranslation
 from .toggle_folder_tags import ToggleFolderTags
+from .toggle_forum import ToggleForum
 from .toggle_forum_topics import ToggleForumTopics
 from .toggle_join_to_send import ToggleJoinToSend
+from .toggle_participants_hidden import ToggleParticipantsHidden
+from .toggle_pre_history_hidden import TogglePreHistoryHidden
+from .toggle_signatures import ToggleSignatures
+from .toggle_slow_mode import ToggleSlowMode
+from .toggle_view_forum_as_messages import ToggleViewForumAsMessages
 from .transfer_chat_ownership import TransferChatOwnership
 from .unarchive_chats import UnarchiveChats
 from .unban_chat_member import UnbanChatMember
+from .unhide_general_forum_topic import UnhideGeneralForumTopic
 from .unpin_all_chat_messages import UnpinAllChatMessages
+from .unpin_all_forum_topic_messages import UnpinAllForumTopicMessages
+from .unpin_all_general_forum_topic_messages import UnpinAllGeneralForumTopicMessages
 from .unpin_chat_message import UnpinChatMessage
 from .unpin_forum_topic import UnpinForumTopic
+from .update_channel_color import UpdateChannelColor
 from .update_chat_notifications import UpdateChatNotifications
 
 
@@ -143,6 +163,7 @@ class Chats(
     GetFolders,
     GetForumTopics,
     GetForumTopicsByID,
+    GetNearbyChats,
     ArchiveChats,
     UnarchiveChats,
     CreateGroup,
@@ -152,6 +173,11 @@ class Chats(
     ReorderFolders,
     CreateForumTopic,
     CloseForumTopic,
+    CloseGeneralForumTopic,
+    EditGeneralForumTopic,
+    HideGeneralForumTopic,
+    ReopenForumTopic,
+    ReopenGeneralForumTopic,
     AddChatMembers,
     DeleteChannel,
     DeleteFolderInviteLink,
@@ -162,11 +188,21 @@ class Chats(
     CreateFolderInviteLink,
     GetPersonalChannels,
     SetAdministratorTitle,
+    ReorderActiveUsernames,
+    RestrictSponsoredMessages,
     SetSlowMode,
     SetUpgradedGiftColors,
+    ToggleAntiSpam,
+    ToggleAutoTranslation,
     ToggleFolderTags,
+    ToggleForum,
     ToggleForumTopics,
     ToggleJoinToSend,
+    ToggleParticipantsHidden,
+    TogglePreHistoryHidden,
+    ToggleSignatures,
+    ToggleSlowMode,
+    ToggleViewForumAsMessages,
     TransferChatOwnership,
     DeleteUserHistory,
     UnpinAllChatMessages,
@@ -180,6 +216,10 @@ class Chats(
     GetTopChats,
     GetSendAsChats,
     SetSendAsChat,
-    SetChatProtectedContent
+    SetChatProtectedContent,
+    UnhideGeneralForumTopic,
+    UnpinAllForumTopicMessages,
+    UnpinAllGeneralForumTopicMessages,
+    UpdateChannelColor,
 ):
     pass

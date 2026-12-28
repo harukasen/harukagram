@@ -25,13 +25,21 @@ from .copy_media_group import CopyMediaGroup
 from .copy_message import CopyMessage
 from .decline_suggested_post import DeclineSuggestedPost
 from .delete_chat_history import DeleteChatHistory
-from .delete_direct_messages_chat_topic_history import DeleteDirectMessagesChatTopicHistory
+from .delete_direct_messages_chat_topic_history import (
+    DeleteDirectMessagesChatTopicHistory,
+)
 from .delete_messages import DeleteMessages
+from .delete_participant_reactions import DeleteParticipantReactions
+from .delete_participant_reaction import DeleteParticipantReaction
 from .delete_poll_option import DeletePollOption
+from .delete_scheduled_messages import DeleteScheduledMessages
 from .download_media import DownloadMedia
+from .edit_fact_check import EditFactCheck
 from .edit_inline_caption import EditInlineCaption
 from .edit_inline_media import EditInlineMedia
 from .edit_inline_reply_markup import EditInlineReplyMarkup
+from .edit_message_widget_data import EditMessageWidgetData
+from .edit_shared_widget_data import EditSharedWidgetData
 from .edit_inline_text import EditInlineText
 from .edit_message_caption import EditMessageCaption
 from .edit_message_checklist import EditMessageChecklist
@@ -52,6 +60,8 @@ from .get_discussion_replies_count import GetDiscussionRepliesCount
 from .get_main_web_app import GetMainWebApp
 from .get_media_group import GetMediaGroup
 from .get_messages import GetMessages
+from .get_poll_results import GetPollResults
+from .get_poll_stats import GetPollStats
 from .get_scheduled_messages import GetScheduledMessages
 from .get_stickers import GetStickers
 from .get_user_personal_chat_messages import GetUserPersonalChatMessages
@@ -76,6 +86,8 @@ from .send_chat_action import SendChatAction
 from .send_checklist import SendChecklist
 from .send_contact import SendContact
 from .send_dice import SendDice
+from .send_shared_widget import SendSharedWidget
+from .send_widget import SendWidget
 from .send_document import SendDocument
 from .send_location import SendLocation
 from .send_media_group import SendMediaGroup
@@ -87,6 +99,7 @@ from .send_photo import SendPhoto
 from .send_poll import SendPoll
 from .send_reaction import SendReaction
 from .send_rich_message import SendRichMessage
+from .send_scheduled_messages import SendScheduledMessages
 from .send_rich_message_draft import SendRichMessageDraft
 from .send_screenshot_notification import SendScreenshotNotification
 from .send_sticker import SendSticker
@@ -102,6 +115,7 @@ from .start_bot import StartBot
 from .stop_poll import StopPoll
 from .stream_media import StreamMedia
 from .summarize_message import SummarizeMessage
+from .summarize_text import SummarizeText
 from .translate_message_text import TranslateMessageText
 from .translate_text import TranslateText
 from .view_messages import ViewMessages
@@ -116,7 +130,13 @@ class Messages(
     ComposeTextWithAI,
     DeclineSuggestedPost,
     DeleteMessages,
+    DeleteParticipantReactions,
+    DeleteParticipantReaction,
     DeletePollOption,
+    DeleteScheduledMessages,
+    EditFactCheck,
+    EditMessageWidgetData,
+    EditSharedWidgetData,
     EditMessageCaption,
     EditMessageChecklist,
     EditMessageReplyMarkup,
@@ -128,6 +148,8 @@ class Messages(
     GetAvailableEffects,
     GetMediaGroup,
     GetMessages,
+    GetPollResults,
+    GetPollStats,
     GetScheduledMessages,
     GetStickers,
     GetUserPersonalChatMessages,
@@ -155,6 +177,8 @@ class Messages(
     SendVideoNote,
     SendVoice,
     SendPoll,
+    SendSharedWidget,
+    SendWidget,
     SendWebPage,
     SetDirectMessagesChatTopicIsMarkedAsUnread,
     ViewMessages,
@@ -188,14 +212,16 @@ class Messages(
     SendReaction,
     SendRichMessageDraft,
     SendRichMessage,
+    SendScheduledMessages,
     GetDiscussionReplies,
     GetDiscussionRepliesCount,
     GetMainWebApp,
     StreamMedia,
     SummarizeMessage,
+    SummarizeText,
     TranslateMessageText,
     TranslateText,
     GetCustomEmojiStickers,
-    GetDirectMessagesChatTopicHistory
+    GetDirectMessagesChatTopicHistory,
 ):
     pass

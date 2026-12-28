@@ -22,6 +22,7 @@ from .block_alignment import BlockAlignment
 from .button_style import ButtonStyle
 from .chat_action import ChatAction
 from .chat_event_action import ChatEventAction
+from .chat_event_action_type import ChatEventActionType
 from .chat_join_request_query_result import ChatJoinRequestQueryResult
 from .chat_join_type import ChatJoinType
 from .chat_member_status import ChatMemberStatus
@@ -49,12 +50,16 @@ from .payment_form_type import PaymentFormType
 from .phone_call_discard_reason import PhoneCallDiscardReason
 from .phone_number_code_type import PhoneNumberCodeType
 from .poll_type import PollType
+from .profile_color import ProfileColor
 from .privacy_key import PrivacyKey
 from .privacy_rule_type import PrivacyRuleType
 from .profile_tab import ProfileTab
 from .proxy_scheme import ProxyScheme
+from .reply_color import ReplyColor
 from .rich_button_style import RichButtonStyle
 from .sent_code_type import SentCodeType
+from .sponsored_message_report_status import SponsoredMessageReportStatus
+from .sticker_format import StickerFormat
 from .sticker_type import StickerType
 from .stories_privacy_rules import StoriesPrivacyRules
 from .suggested_post_refund_reason import SuggestedPostRefundReason
@@ -64,50 +69,55 @@ from .upgraded_gift_origin import UpgradedGiftOrigin
 from .user_status import UserStatus
 
 __all__ = [
-    'BlockList',
-    'BusinessSchedule',
-    'BlockAlignment',
-    'ButtonStyle',
-    'ChatAction',
-    'ChatEventAction',
-    'ChatJoinRequestQueryResult',
-    'ChatJoinType',
-    'ChatMemberStatus',
-    'ChatMembersFilter',
-    'ChatPhotoStickerType',
-    'ChatType',
-    'ClientPlatform',
-    'FolderColor',
-    'GiftAttributeType',
-    'GiftForResaleOrder',
-    'GiftPurchaseOfferState',
-    'GiftType',
-    'MaskPointType',
-    'ListenerTypes',
-    'MediaAreaType',
-    'MessageEntityType',
-    'MessageMediaType',
-    'MessageOriginType',
-    'MessageServiceType',
-    'MessagesFilter',
-    'NextCodeType',
-    'PaidReactionPrivacy',
-    'ParseMode',
-    'PaymentFormType',
-    'PhoneCallDiscardReason',
-    'PhoneNumberCodeType',
-    'PollType',
-    'PrivacyKey',
-    'PrivacyRuleType',
-    'ProfileTab',
-    'ProxyScheme',
-    'RichButtonStyle',
-    'SentCodeType',
-    'StickerType',
-    'StoriesPrivacyRules',
-    'SuggestedPostRefundReason',
-    'SuggestedPostState',
-    'TopChatCategory',
-    'UpgradedGiftOrigin',
-    'UserStatus'
+    "BlockList",
+    "BusinessSchedule",
+    "BlockAlignment",
+    "ButtonStyle",
+    "ChatAction",
+    "ChatEventAction",
+    "ChatJoinRequestQueryResult",
+    "ChatJoinType",
+    "ChatMemberStatus",
+    "ChatMembersFilter",
+    "ChatPhotoStickerType",
+    "ChatType",
+    "ClientPlatform",
+    "FolderColor",
+    "GiftAttributeType",
+    "GiftForResaleOrder",
+    "GiftPurchaseOfferState",
+    "GiftType",
+    "MaskPointType",
+    "ListenerTypes",
+    "MediaAreaType",
+    "MessageEntityType",
+    "MessageMediaType",
+    "MessageOriginType",
+    "MessageServiceType",
+    "MessagesFilter",
+    "NextCodeType",
+    "PaidReactionPrivacy",
+    "ParseMode",
+    "PaymentFormType",
+    "PhoneCallDiscardReason",
+    "PhoneNumberCodeType",
+    "PollType",
+    "PrivacyKey",
+    "PrivacyRuleType",
+    "ProfileTab",
+    "ProxyScheme",
+    "RichButtonStyle",
+    "SentCodeType",
+    "StickerType",
+    "StoriesPrivacyRules",
+    "SuggestedPostRefundReason",
+    "SuggestedPostState",
+    "TopChatCategory",
+    "UpgradedGiftOrigin",
+    "UserStatus",
+    "ChatEventActionType",
+    "ProfileColor",
+    "ReplyColor",
+    "SponsoredMessageReportStatus",
+    "StickerFormat",
 ]

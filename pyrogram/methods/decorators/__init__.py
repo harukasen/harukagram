@@ -19,6 +19,8 @@
 from .on_business_connection import OnBusinessConnection
 from .on_business_message import OnBusinessMessage
 from .on_callback_query import OnCallbackQuery
+from .on_shared_widget_query import OnSharedWidgetQuery
+from .on_widget_query import OnWidgetQuery
 from .on_chat_boost import OnChatBoost
 from .on_chat_join_request import OnChatJoinRequest
 from .on_chat_member_updated import OnChatMemberUpdated
@@ -34,6 +36,7 @@ from .on_guest_message import OnGuestMessage
 from .on_inline_query import OnInlineQuery
 from .on_managed_bot import OnManagedBot
 from .on_message import OnMessage
+from .on_message_generation_stopped import OnMessageGenerationStopped
 from .on_message_reaction import OnMessageReaction
 from .on_message_reaction_count import OnMessageReactionCount
 from .on_poll import OnPoll
@@ -44,6 +47,7 @@ from .on_shipping_query import OnShippingQuery
 from .on_start import OnStart
 from .on_stop import OnStop
 from .on_story import OnStory
+from .on_ton_wallet_state import OnTonWalletState
 from .on_user_status import OnUserStatus
 
 
@@ -51,6 +55,8 @@ class Decorators(
     OnBusinessConnection,
     OnBusinessMessage,
     OnCallbackQuery,
+    OnSharedWidgetQuery,
+    OnWidgetQuery,
     OnChatBoost,
     OnChatJoinRequest,
     OnChatMemberUpdated,
@@ -66,6 +72,7 @@ class Decorators(
     OnInlineQuery,
     OnManagedBot,
     OnMessage,
+    OnMessageGenerationStopped,
     OnMessageReaction,
     OnMessageReactionCount,
     OnPoll,
@@ -76,6 +83,7 @@ class Decorators(
     OnStart,
     OnStop,
     OnStory,
+    OnTonWalletState,
     OnUserStatus,
 ):
     pass

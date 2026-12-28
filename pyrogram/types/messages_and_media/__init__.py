@@ -26,7 +26,9 @@ from .boosts_status import BoostsStatus
 from .business_message import BusinessMessage
 from .chat_background import ChatBackground
 from .chat_boost import ChatBoost
-from .chat_has_protected_content_disable_requested import ChatHasProtectedContentDisableRequested
+from .chat_has_protected_content_disable_requested import (
+    ChatHasProtectedContentDisableRequested,
+)
 from .chat_has_protected_content_toggled import ChatHasProtectedContentToggled
 from .chat_owner_changed import ChatOwnerChanged
 from .chat_owner_left import ChatOwnerLeft
@@ -40,7 +42,11 @@ from .community_chat_added import CommunityChatAdded
 from .community_chat_removed import CommunityChatRemoved
 from .contact import Contact
 from .contact_registered import ContactRegistered
-from .craft_gift_result import CraftGiftResult, CraftGiftResultFail, CraftGiftResultSuccess
+from .craft_gift_result import (
+    CraftGiftResult,
+    CraftGiftResultFail,
+    CraftGiftResultSuccess,
+)
 from .dice import Dice
 from .direct_message_price_changed import DirectMessagePriceChanged
 from .direct_messages_topic import DirectMessagesTopic
@@ -48,6 +54,7 @@ from .document import Document
 from .external_reply_info import ExternalReplyInfo
 from .ephemeral_message_parameters import EphemeralMessageParameters
 from .fact_check import FactCheck
+from .file import File
 from .formatted_text import FormattedText
 from .forum_topic import ForumTopic
 from .forum_topic_closed import ForumTopicClosed
@@ -69,6 +76,7 @@ from .gift_resale_price import GiftResalePrice, GiftResalePriceStar, GiftResaleP
 from .gift_upgrade_preview import GiftUpgradePreview
 from .gift_upgrade_price import GiftUpgradePrice
 from .gift_upgrade_variants import GiftUpgradeVariants
+from .gifted_grams import GiftedGrams
 from .gifted_premium import GiftedPremium
 from .gifted_stars import GiftedStars
 from .gifted_ton import GiftedTon
@@ -96,6 +104,21 @@ from .message_origin_hidden_user import MessageOriginHiddenUser
 from .message_origin_import import MessageOriginImport
 from .message_origin_user import MessageOriginUser
 from .message_reactions import MessageReactions
+from .newsfeed import (
+    NewsfeedPosition,
+    NewsfeedItemMessage,
+    NewsfeedItemMessageAlbum,
+    NewsfeedItemInterestCategories,
+    NewsfeedRecommendations,
+    NewsfeedInterestCategory,
+    NewsfeedInterestCategories,
+)
+from .newsfeed_sponsored_messages import (
+    NewsfeedSponsoredMessage,
+    NewsfeedSponsoredMessages,
+    SponsoredMessageReportOption,
+    SponsoredMessageReportResult,
+)
 from .my_boost import MyBoost
 from .paid_media_info import PaidMediaInfo
 from .paid_media_preview import PaidMediaPreview
@@ -188,6 +211,7 @@ from .saved_credentials import SavedCredentials
 from .screenshot_taken import ScreenshotTaken
 from .star_amount import StarAmount
 from .sticker import Sticker
+from .sticker_set import StickerSet
 from .story import Story
 from .story_view import StoryView
 from .stripped_thumbnail import StrippedThumbnail
@@ -198,8 +222,14 @@ from .suggested_post_declined import SuggestedPostDeclined
 from .suggested_post_info import SuggestedPostInfo
 from .suggested_post_paid import SuggestedPostPaid
 from .suggested_post_parameters import SuggestedPostParameters
-from .suggested_post_price import SuggestedPostPrice, SuggestedPostPriceStar, SuggestedPostPriceTon
+from .suggested_post_price import (
+    SuggestedPostPrice,
+    SuggestedPostPriceStar,
+    SuggestedPostPriceTon,
+)
 from .suggested_post_refunded import SuggestedPostRefunded
+from .ton_connect_request import TonConnectRequest
+from .ton_wallet_transfer import TonWalletTransfer
 from .text_quote import TextQuote
 from .thumbnail import Thumbnail
 from .upgraded_gift_attribute_id import UpgradedGiftAttributeId
@@ -226,6 +256,7 @@ from .video_note import VideoNote
 from .voice import Voice
 from .web_app_data import WebAppData
 from .web_page import WebPage
+from .widget import Widget
 from .write_access_allowed import WriteAccessAllowed
 from ..input_content.input_rich_block import (
     InputRichBlockTable,
@@ -463,15 +494,49 @@ __all__ = [
     "WebAppData",
     "WebPage",
     "WriteAccessAllowed",
+    "File",
+    "GiftedGrams",
+    "NewsfeedPosition",
+    "NewsfeedItemMessage",
+    "NewsfeedItemMessageAlbum",
+    "NewsfeedItemInterestCategories",
+    "NewsfeedRecommendations",
+    "NewsfeedInterestCategory",
+    "NewsfeedInterestCategories",
+    "NewsfeedSponsoredMessage",
+    "NewsfeedSponsoredMessages",
+    "SponsoredMessageReportOption",
+    "SponsoredMessageReportResult",
+    "StickerSet",
+    "TonConnectRequest",
+    "TonWalletTransfer",
+    "Widget",
 ]
 
-__all__.extend([
-    "InputRichBlockTable", "InputRichBlockTableCell", "InputRichBlockParagraph",
-    "InputRichBlockSectionHeading", "InputRichBlockPreformatted", "InputRichBlockFooter",
-    "InputRichBlockDivider", "InputRichBlockMathematicalExpression", "InputRichBlockAnchor",
-    "InputRichBlockList", "InputRichBlockListItem", "InputRichBlockBlockQuotation",
-    "InputRichBlockPullQuotation", "InputRichBlockCollage", "InputRichBlockSlideshow",
-    "InputRichBlockDetails", "InputRichBlockMap", "InputRichBlockAnimation",
-    "InputRichBlockAudio", "InputRichBlockPhoto", "InputRichBlockVideo",
-    "InputRichBlockVoiceNote", "InputRichBlockThinking",
-])
+__all__.extend(
+    [
+        "InputRichBlockTable",
+        "InputRichBlockTableCell",
+        "InputRichBlockParagraph",
+        "InputRichBlockSectionHeading",
+        "InputRichBlockPreformatted",
+        "InputRichBlockFooter",
+        "InputRichBlockDivider",
+        "InputRichBlockMathematicalExpression",
+        "InputRichBlockAnchor",
+        "InputRichBlockList",
+        "InputRichBlockListItem",
+        "InputRichBlockBlockQuotation",
+        "InputRichBlockPullQuotation",
+        "InputRichBlockCollage",
+        "InputRichBlockSlideshow",
+        "InputRichBlockDetails",
+        "InputRichBlockMap",
+        "InputRichBlockAnimation",
+        "InputRichBlockAudio",
+        "InputRichBlockPhoto",
+        "InputRichBlockVideo",
+        "InputRichBlockVoiceNote",
+        "InputRichBlockThinking",
+    ]
+)

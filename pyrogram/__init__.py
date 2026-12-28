@@ -16,9 +16,14 @@
 #  You should have received a copy of the GNU Lesser General Public License
 #  along with Pyrogram.  If not, see <http://www.gnu.org/licenses/>.
 
-__version__ = "2.4.0"
+"""Harukagram - Elegant, modern and asynchronous Telegram MTProto API framework."""
+
+__version__ = "3.0.0"
 __license__ = "GNU Lesser General Public License v3.0 (LGPL-3.0)"
 __copyright__ = "Copyright (C) 2017-present Dan <https://github.com/delivrance>"
+__fork__ = "harukagram by harukasen <https://github.com/harukasen/harukagram>"
+
+from concurrent.futures.thread import ThreadPoolExecutor
 
 
 class StopTransmission(Exception):
@@ -35,4 +40,7 @@ class ContinuePropagation(StopAsyncIteration):
 
 from . import raw, types, filters, handlers, enums
 from .client import Client
+from .methods.rate_limiter import RateLimiter, TokenBucket
 from .sync import idle, compose
+
+crypto_executor = ThreadPoolExecutor(1, thread_name_prefix="CryptoWorker")
